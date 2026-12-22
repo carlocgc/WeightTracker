@@ -57,20 +57,26 @@
             <h2>Templates</h2>
             <span>Adds a copy you can edit</span>
         </div>
-        <ul class="row-list session-rows">
-            @foreach (var template in RoutineTemplates.All)
-            {
-                <li>
-                    <div>
-                        <strong>@template.Name</strong>
-                        <span>@template.Description</span>
-                        <span>@string.Join(", ", template.Items.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)!).Zip(template.Items, (exercise, item) => $"{exercise.Name} {item.Sets}x{item.Reps}{(exercise.IsCardio ? " min" : exercise.IsTimed ? " sec" : null)}"))</span>
-                    </div>
-                    <form method="post" asp-page-handler="Template" asp-route-slug="@template.Slug" data-submit-once>
-                        <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use the @template.Name template">Use</button>
-                    </form>
-                </li>
-            }
-        </ul>
+        @foreach (var group in RoutineTemplates.All.GroupBy(template => template.Group))
+        {
+            <details class="template-group">
+                <summary>@group.Key (@group.Count())</summary>
+                <ul class="row-list session-rows">
+                    @foreach (var template in group)
+                    {
+                        <li>
+                            <div>
+                                <strong>@template.Name</strong>
+                                <span>@template.Description</span>
+                                <span>@string.Join(", ", template.Items.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)!).Zip(template.Items, (exercise, item) => $"{exercise.Name} {item.Sets}x{item.Reps}{(exercise.IsCardio ? " min" : exercise.IsTimed ? " sec" : null)}"))</span>
+                            </div>
+                            <form method="post" asp-page-handler="Template" asp-route-slug="@template.Slug" data-submit-once>
+                                <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use the @template.Name template">Use</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
     </section>
 </div>

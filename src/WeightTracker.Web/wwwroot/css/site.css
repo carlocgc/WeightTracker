@@ -805,6 +805,12 @@ details summary {
   cursor: pointer;
 }
 
+.template-group summary {
+  margin-top: 0;
+  padding: 14px 0;
+  font-weight: 700;
+}
+
 .page .metric-strip,
 .page .insight-grid {
   margin-top: 0;
