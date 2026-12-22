@@ -55,6 +55,9 @@ public sealed record Motion(Pose Start, Pose End, Joint Anchor, double X, double
     /// <summary>Draws the figure from the front, with both sides mirrored.</summary>
     public bool Front { get; init; }
 
+    /// <summary>Leaves out the floor line, for a figure lying on a bench seen from above.</summary>
+    public bool FromAbove { get; init; }
+
     /// <summary>Moves the hand in a straight line and works out the elbow, as when pressing a bar.</summary>
     public bool StraightPath { get; init; }
 }
@@ -92,7 +95,7 @@ public static class ExerciseAnimation
 
         var svg = new StringBuilder("<svg class=\"exercise-animation\" viewBox=\"0 0 140 140\" role=\"img\" aria-label=\"")
             .Append(WebUtility.HtmlEncode(title))
-            .Append(" demonstration\"><path class=\"prop\" d=\"M4 131H136 ").Append(motion.Props).Append("\"/>");
+            .Append(" demonstration\"><path class=\"prop\" d=\"").Append(motion.FromAbove ? null : "M4 131H136 ").Append(motion.Props).Append("\"/>");
 
         foreach (var (name, cssClass) in Layers.Where(layer => frames[0].Paths.ContainsKey(layer.Name)))
         {
@@ -214,6 +217,7 @@ public static class ExerciseAnimation
             + $"M{Number(left.X - 18)} {Number(right.Y - 9)}v18M{Number(right.X + 18)} {Number(right.Y - 9)}v18",
         Load.Cable => $"M{Number(motion.Pulley.X)} {Number(motion.Pulley.Y)}V{Number(right.Y)}"
             + $"M{Number(left.X - 6)} {Number(right.Y)}H{Number(right.X + 6)}",
+        Load.Pad => Circle(left, 4) + Circle(right, 4),
         _ => Dumbbell(left) + Dumbbell(right)
     };
 
