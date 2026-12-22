@@ -12,6 +12,7 @@
         <p class="eyebrow">WeightTracker</p>
         <h1>Stats</h1>
     </header>
+    <partial name="_StatsTabs" model="@("Weight")" />
 
     @if (stats.Months.Count == 0)
     {

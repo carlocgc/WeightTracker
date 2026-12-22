@@ -1,6 +1,6 @@
 @using WeightTracker.Web.Services
 @{
-    var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() is var page && page == "/WorkoutStats" ? "/Stats" : page;
 
     // On phones the first group is the bottom bar and the second is behind its More button.
     (string Page, string Label, string Icon)[] main =

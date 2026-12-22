@@ -109,7 +109,7 @@ public sealed class AccountTests
 
         foreach (var path in new[]
         {
-            "/", "/Stats", "/Workouts", created.Headers.Location!.OriginalString, "/Progress/bench-press", "/Routines", "/RoutineEdit", "/RoutineEdit/1",
+            "/", "/Stats", "/Stats/Workouts", "/Stats/Workouts?days=5", "/Workouts", created.Headers.Location!.OriginalString, "/Progress/bench-press", "/Routines", "/RoutineEdit", "/RoutineEdit/1",
             "/Exercises", "/Settings", "/Users", "/Backups", "/Error",
         })
         {

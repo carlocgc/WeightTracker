@@ -974,6 +974,130 @@ details summary {
   }
 }
 
+.pill-links {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #0d121b;
+}
+
+.page .pill-links a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page .pill-links--small a {
+  min-height: 40px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.page .pill-links a[aria-current] {
+  background: var(--accent);
+  color: #06110f;
+}
+
+.muscle-map {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0;
+}
+
+.muscle-map__figures {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.muscle-map figure {
+  flex: 0 1 220px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.muscle-figure {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  stroke: var(--surface-raised);
+}
+
+.muscle-figure .body {
+  fill: #2a3447;
+  stroke: none;
+}
+
+.level-low {
+  fill: #f0506e;
+  background: #f0506e;
+}
+
+.level-medium {
+  fill: var(--amber);
+  background: var(--amber);
+}
+
+.level-good {
+  fill: #3ccf7e;
+  background: #3ccf7e;
+}
+
+.muscle-map h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.muscle-map h3 i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.muscle-map__levels {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.muscle-map ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.muscle-map li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+@media (min-width: 900px) {
+  .muscle-map {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 32px;
+  }
+}
+
 .exercise-picker {
   width: calc(100% - 24px);
   max-width: 520px;

@@ -1,0 +1,5 @@
+@model string
+<nav class="pill-links" aria-label="Stats sections">
+    <a asp-page="/Stats" aria-current="@(Model == "Weight" ? "page" : null)">Weight</a>
+    <a asp-page="/WorkoutStats" aria-current="@(Model == "Workouts" ? "page" : null)">Workouts</a>
+</nav>
