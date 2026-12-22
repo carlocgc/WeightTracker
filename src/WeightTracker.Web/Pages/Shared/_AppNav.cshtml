@@ -1,30 +1,69 @@
 @using WeightTracker.Web.Services
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
-    (string Page, string Label)[] links =
+
+    // On phones the first group is the bottom bar and the second is behind its More button.
+    (string Page, string Label, string Icon)[] main =
     [
-        ("/Index", "Dashboard"),
-        ("/Stats", "Stats"),
-        ("/Workouts", "Workouts"),
-        ("/Routines", "Routines"),
-        ("/Exercises", "Exercises"),
-        ("/Settings", "Settings"),
+        ("/Index", "Dashboard", "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"),
+        ("/Stats", "Stats", "M5 20v-7M12 20V4M19 20v-11"),
+        ("/Workouts", "Workouts", "M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"),
+        ("/Routines", "Routines", "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"),
+    ];
+    (string Page, string Label, string Icon)[] more =
+    [
+        ("/Exercises", "Exercises", "M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 10h14M12 9v6M12 15l-4 6M12 15l4 6"),
+        ("/Settings", "Settings", "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"),
     ];
     if (User.IsInRole(UserService.AdminRole))
     {
-        links = [.. links, ("/Users", "Users"), ("/Backups", "Backups")];
+        more =
+        [
+            .. more,
+            ("/Users", "Users", "M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 21v-1a7 7 0 0 1 14 0v1M17 3.5a4 4 0 0 1 0 7M19 14.5a7 7 0 0 1 3 5.5v1"),
+            ("/Backups", "Backups", "M4 6c0-3 16-3 16 0s-16 3-16 0v12c0 3 16 3 16 0V6M4 12c0 3 16 3 16 0"),
+        ];
+    }
+}
+
+@functions {
+    private async Task RenderIconAsync(string path)
+    {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@path" /></svg>
+        await Task.CompletedTask;
+    }
+
+    private async Task RenderLinkAsync((string Page, string Label, string Icon) link, string? currentPage)
+    {
+        <a asp-page="@link.Page" aria-current="@(currentPage == link.Page ? "page" : null)">
+            @{ await RenderIconAsync(link.Icon); }
+            @link.Label
+        </a>
     }
 }
 
 @if (User.Identity?.IsAuthenticated == true)
 {
 <nav class="app-nav" aria-label="Main">
-    @foreach (var link in links)
+    @foreach (var link in main)
     {
-        <a asp-page="@link.Page" aria-current="@(currentPage == link.Page ? "page" : null)">@link.Label</a>
+        await RenderLinkAsync(link, currentPage);
     }
-    <form method="post" asp-page="/Logout">
-        <button type="submit">Log out</button>
-    </form>
+    <button type="button" class="nav-more @(more.Any(link => link.Page == currentPage) ? "is-current" : null)" popovertarget="nav-menu">
+        @{ await RenderIconAsync("M5 12h.01M12 12h.01M19 12h.01"); }
+        More
+    </button>
+    <div class="nav-menu" id="nav-menu" popover>
+        @foreach (var link in more)
+        {
+            await RenderLinkAsync(link, currentPage);
+        }
+        <form method="post" asp-page="/Logout">
+            <button type="submit">
+                @{ await RenderIconAsync("M9 4H4v16h5M15 8l4 4-4 4M19 12H9"); }
+                Log out
+            </button>
+        </form>
+    </div>
 </nav>
 }
