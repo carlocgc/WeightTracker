@@ -18,7 +18,7 @@
             <h2>Start a workout</h2>
             <a asp-page="/Routines">Edit routines</a>
         </div>
-        <form method="post" class="row-actions start-actions" asp-page-handler="Start">
+        <form method="post" class="row-actions start-actions" asp-page-handler="Start" data-submit-once>
             @foreach (var routine in Model.Routines)
             {
                 <button type="submit" class="primary-action" name="routineId" value="@routine.Id">@routine.Name</button>

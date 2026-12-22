@@ -45,7 +45,7 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] `Workout`, `WorkoutSet`; start from a routine, log sets, see last session and previous weeks' max.
 - [x] Per-exercise progress: weekly max, estimated 1RM, personal best.
 - Accept: weekly max uses the user's week start; the workout being logged is not its own comparison.
-- Decisions: only sets ticked as done count. A blank weight means bodyweight for bodyweight exercises and is rejected on a finished set otherwise. One-rep max uses Epley, for sets of up to 12 reps.
+- Decisions: only sets ticked as done count. A blank weight means bodyweight for bodyweight exercises and is rejected on a finished set otherwise. One-rep max uses Epley, for sets of up to 12 reps. Autosave sends only the changed set, so a stale tab or one bad value cannot undo or block other sets.
 
 ## How to test
 

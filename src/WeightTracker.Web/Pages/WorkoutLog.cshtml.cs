@@ -6,6 +6,8 @@ using WeightTracker.Web.Workouts;
 
 namespace WeightTracker.Web.Pages;
 
+// Without JavaScript the whole workout is posted, four fields a set, which can pass the default limit of 1024.
+[RequestFormLimits(ValueCountLimit = 4096)]
 public sealed class WorkoutLogModel(
     WorkoutService workoutService,
     SettingsService settingsService,
@@ -16,8 +18,9 @@ public sealed class WorkoutLogModel(
     [BindProperty(SupportsGet = true)]
     public int Id { get; set; }
 
+    /// <summary>Null when the page didn't send it, which leaves the date alone.</summary>
     [BindProperty]
-    public DateOnly Date { get; set; }
+    public DateOnly? Date { get; set; }
 
     [BindProperty]
     public List<SetInput> Sets { get; set; } = [];
@@ -34,9 +37,10 @@ public sealed class WorkoutLogModel(
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken) => await ShowAsync(cancellationToken);
 
     /// <summary>Called by the page after each change, so a closed tab or flat battery loses nothing.</summary>
-    public async Task<IActionResult> OnPostAutosaveAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostAutosaveAsync()
     {
-        var error = await SaveAsync(cancellationToken);
+        // Not the request's token: closing the page must not cancel its last save.
+        var error = await SaveAsync(CancellationToken.None);
         return error is null ? new OkResult() : BadRequest(error);
     }
 

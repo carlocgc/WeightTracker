@@ -11,7 +11,7 @@
 
 <partial name="_PageMessages" model="null" />
 
-<form method="post" class="page" data-workout asp-route-id="@Model.Id">
+<form method="post" class="page" data-workout asp-route-id="@Model.Id" autocomplete="off">
     <header class="app-header">
         <div>
             <p class="eyebrow">Workout</p>
@@ -76,7 +76,7 @@
                     {
                         var index = indexes[set.Id];
                         var input = Model.Sets[index];
-                        <tr>
+                        <tr data-set="@name set @set.SetNumber">
                             <td>@set.SetNumber<input type="hidden" name="Sets[@index].Id" value="@set.Id" /></td>
                             <td><input class="text-input" type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@name set @set.SetNumber weight" /></td>
                             <td><input class="text-input" type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@name set @set.SetNumber reps" /></td>
@@ -131,32 +131,97 @@
 @section Scripts {
     <script>
         const form = document.querySelector('[data-workout]');
+        const dateInput = form.querySelector('[name="Date"]');
         const status = document.querySelector('[data-save-status]');
         const autosaveUrl = @Json.Serialize(Url.Page("/WorkoutLog", "Autosave", new { id = Model.Id }));
-        let queue = Promise.resolve();
+        const unsaved = new Set();
+        const problems = new Map();
+        let saving = null;
+        let leaving = false;
 
         document.querySelector('[data-add-exercise]').addEventListener('change', (event) => {
             event.stopPropagation();
             document.querySelector('[data-add-exercise-submit]').value = event.target.value;
         });
 
-        async function autosave() {
-            status.textContent = 'Saving...';
-            try {
-                const response = await fetch(autosaveUrl, { method: 'POST', body: new FormData(form), redirect: 'error' });
-                if (response.ok) {
-                    status.textContent = 'Saved';
-                } else {
-                    status.textContent = response.status === 400 ? await response.text() : 'Not saved. Reload the page.';
-                }
-            } catch {
-                status.textContent = 'Not saved. Check your connection.';
+        // Sends one set (or the date), so a page left open elsewhere can't undo other changes
+        // and one bad value can't hold up the rest. Resolves to an error message, or null.
+        async function send(item) {
+            const inputs = item === dateInput ? [dateInput] : [...item.querySelectorAll('input')];
+            const invalid = inputs.find((input) => !input.checkValidity());
+            if (invalid) {
+                return invalid.validationMessage;
             }
+
+            const data = new FormData();
+            data.set('__RequestVerificationToken', form.elements['__RequestVerificationToken'].value);
+            inputs
+                .filter((input) => input.type !== 'checkbox' || input.checked)
+                .forEach((input) => data.set(input.name.replace(/\[\d+\]/, '[0]'), input.value));
+            const response = await fetch(autosaveUrl, { method: 'POST', body: data, redirect: 'error', keepalive: true });
+            return response.ok ? null : (response.status === 400 && await response.text()) || 'Not saved. Reload the page.';
         }
 
-        // One save at a time, so an older one can't finish last and overwrite newer values.
-        form.addEventListener('change', () => {
-            queue = queue.then(autosave);
+        // One request at a time, so an older value can't arrive last.
+        async function drain() {
+            status.textContent = 'Saving...';
+            for (const item of unsaved) {
+                unsaved.delete(item);
+                problems.delete(item);
+                try {
+                    const problem = await send(item);
+                    if (problem) {
+                        problems.set(item, problem);
+                    }
+                } catch {
+                    unsaved.add(item);
+                    status.textContent = 'Not saved. Check your connection, or that you are still logged in.';
+                    return false;
+                }
+            }
+
+            const [problem] = problems;
+            status.textContent = problem ? `${problem[0].dataset.set ?? 'Date'}: ${problem[1]}` : 'Saved';
+            return !problem;
+        }
+
+        function save() {
+            saving ??= drain().finally(() => { saving = null; });
+            return saving;
+        }
+
+        form.addEventListener('change', (event) => {
+            unsaved.add(event.target.closest('[data-set]') ?? dateInput);
+            save();
+        });
+        window.addEventListener('online', () => unsaved.size && save());
+        window.addEventListener('pagehide', () => unsaved.forEach((item) => send(item).catch(() => {})));
+        window.addEventListener('pageshow', (event) => event.persisted && location.reload());
+
+        // Finish and Add wait for the saves, then post without the sets, which are already stored.
+        form.addEventListener('submit', async (event) => {
+            if (leaving === 'ready') {
+                leaving = true;
+                return;
+            }
+
+            event.preventDefault();
+            if (leaving) {
+                return;
+            }
+
+            leaving = true;
+            const { submitter } = event;
+            await saving;
+            if ((unsaved.size || problems.size) && !await save()) {
+                leaving = false;
+                problems.keys().next().value?.scrollIntoView({ block: 'center' });
+                return;
+            }
+
+            form.querySelectorAll('[data-set] input, [name="Date"]').forEach((input) => { input.disabled = true; });
+            leaving = 'ready';
+            form.requestSubmit(submitter);
         });
     </script>
 }

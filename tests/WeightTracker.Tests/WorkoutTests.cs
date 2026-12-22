@@ -46,10 +46,26 @@ public sealed class WorkoutTests : IDisposable
         Assert.NotNull(await service.SaveAsync(workout.Id, Today, [Good(), new() { Id = ids[1], Weight = 1001, Reps = 8 }]));
         Assert.NotNull(await service.SaveAsync(workout.Id, Today, [Good(), new() { Id = 999, Weight = 1, Reps = 8 }]));
         Assert.NotNull(await service.SaveAsync(workout.Id, Today.AddDays(1), [Good()]));
+        Assert.NotNull(await service.SaveAsync(workout.Id, new DateOnly(1, 1, 2), [Good()]));
         Assert.Empty(await service.GetPerformedSetsAsync());
 
         Assert.Null(await service.SaveAsync(workout.Id, Today, [Good(), new() { Id = ids[1], Reps = 8 }]));
         Assert.Single((await service.GetPerformedSetsAsync())["bench-press"]);
+    }
+
+    [Fact]
+    public async Task Save_LeavesUnsentSetsAndDateAlone()
+    {
+        var id = await LogAsync(Today.AddDays(-1), "bench-press", (60m, 8), (62.5m, 6));
+        using var db = _fixture.CreateDbContext();
+        var service = Service(db);
+        var first = (await service.GetAsync(id))!.Sets[0].Id;
+
+        Assert.Null(await service.SaveAsync(id, null, [new() { Id = first, Weight = 65, Reps = 5, Done = true }]));
+
+        var saved = (await service.GetAsync(id))!;
+        Assert.Equal(Today.AddDays(-1), saved.Date);
+        Assert.Equal([(65m, 5, true), (62.5m, 6, true)], saved.Sets.Select(set => (set.WeightKg!.Value, set.Reps, set.IsDone)));
     }
 
     [Fact]

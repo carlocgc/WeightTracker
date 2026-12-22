@@ -24,6 +24,7 @@ public sealed class WorkoutService(
 {
     public const int MaximumWeightKg = 1000;
     private const int MaximumSetsPerExercise = 20;
+    private const int MinimumYear = 1900;
 
     public Task<List<Workout>> ListRecentAsync(int count, CancellationToken cancellationToken = default) =>
         db.Workouts
@@ -65,10 +66,13 @@ public sealed class WorkoutService(
         return workout;
     }
 
-    /// <summary>Saves every set, or nothing if any value is invalid. Returns an error message, or null when saved.</summary>
+    /// <summary>
+    /// Saves the given sets, or nothing if any value is invalid. Sets left out, and a null date, stay as they are.
+    /// Returns an error message, or null when saved.
+    /// </summary>
     public async Task<string?> SaveAsync(
         int id,
-        DateOnly date,
+        DateOnly? date,
         IReadOnlyList<SetInput> inputs,
         CancellationToken cancellationToken = default)
     {
@@ -78,9 +82,9 @@ public sealed class WorkoutService(
             return "That workout no longer exists.";
         }
 
-        if (date > await localDateProvider.GetTodayAsync(cancellationToken) || date == default)
+        if (date > await localDateProvider.GetTodayAsync(cancellationToken) || date?.Year < MinimumYear)
         {
-            return "Choose a date that isn't in the future.";
+            return $"Choose a date from {MinimumYear} up to today.";
         }
 
         var unit = (await settingsService.GetAsync(cancellationToken)).DisplayUnit;
@@ -118,7 +122,7 @@ public sealed class WorkoutService(
             changes.Add((set, weightKg, input.Reps ?? 0, input.Done));
         }
 
-        workout.Date = date;
+        workout.Date = date ?? workout.Date;
         foreach (var (set, weightKg, reps, isDone) in changes)
         {
             (set.WeightKg, set.Reps, set.IsDone) = (weightKg, reps, isDone);

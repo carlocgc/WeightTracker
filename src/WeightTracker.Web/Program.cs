@@ -10,6 +10,9 @@ using WeightTracker.Web.Data;
 using WeightTracker.Web.Pages;
 using WeightTracker.Web.Services;
 
+// Number inputs always post a dot, which a comma-decimal server locale would misread (82.5 as 825).
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
