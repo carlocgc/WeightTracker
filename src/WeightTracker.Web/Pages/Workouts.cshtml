@@ -1,5 +1,6 @@
 @page
 @using System.Globalization
+@using WeightTracker.Web.Workouts
 @model WorkoutsModel
 @{
     ViewData["Title"] = "Workouts";
@@ -37,10 +38,14 @@
             <div class="section-heading">
                 <h2>Progress</h2>
             </div>
-            <ul class="row-list session-rows">
+            <ul class="exercise-cards">
                 @foreach (var item in Model.Tracked)
                 {
                     <li>
+                        @if (ExerciseCatalog.Find(item.Slug) is { } exercise)
+                        {
+                            <div class="exercise-cards__demo" aria-hidden="true">@Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name))</div>
+                        }
                         <div>
                             <strong>@item.Name</strong>
                             <span>Last week: @item.LastWeek</span>
