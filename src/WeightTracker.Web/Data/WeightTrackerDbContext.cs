@@ -14,6 +14,8 @@ public sealed class WeightTrackerDbContext(
 
     public DbSet<AppSettings> AppSettings { get; set; }
 
+    public DbSet<Routine> Routines { get; set; }
+
     // Query filters read this property for each query, so they follow the signed-in user.
     public int CurrentUserId => currentUser.UserId;
 
@@ -62,6 +64,20 @@ public sealed class WeightTrackerDbContext(
             entity.HasIndex(weightEntry => new { weightEntry.UserId, weightEntry.EntryDate }).IsUnique();
             entity.Property(weightEntry => weightEntry.WeightKg).HasPrecision(8, 3);
             entity.Property(weightEntry => weightEntry.Note).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<Routine>(entity =>
+        {
+            entity.HasQueryFilter(routine => routine.UserId == CurrentUserId);
+            entity.HasOne<User>().WithMany().HasForeignKey(routine => routine.UserId);
+            entity.Property(routine => routine.Name).HasMaxLength(Routine.MaximumNameLength);
+        });
+
+        modelBuilder.Entity<RoutineExercise>(entity =>
+        {
+            entity.HasOne<Routine>().WithMany(routine => routine.Exercises).HasForeignKey(exercise => exercise.RoutineId);
+            entity.HasQueryFilter(exercise => Routines.Any(routine => routine.Id == exercise.RoutineId));
+            entity.Property(exercise => exercise.ExerciseSlug).HasMaxLength(50);
         });
 
         modelBuilder.Entity<AppSettings>(entity =>

@@ -1,0 +1,29 @@
+namespace WeightTracker.Web.Models;
+
+public sealed class Routine : IUserOwned
+{
+    public const int MaximumNameLength = 80;
+
+    public int Id { get; set; }
+
+    public int UserId { get; set; }
+
+    public required string Name { get; set; }
+
+    public List<RoutineExercise> Exercises { get; set; } = [];
+}
+
+public sealed class RoutineExercise
+{
+    public int Id { get; set; }
+
+    public int RoutineId { get; set; }
+
+    public int Position { get; set; }
+
+    public required string ExerciseSlug { get; set; }
+
+    public int Sets { get; set; }
+
+    public int Reps { get; set; }
+}

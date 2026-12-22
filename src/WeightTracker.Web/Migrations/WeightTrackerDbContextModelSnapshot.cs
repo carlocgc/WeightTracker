@@ -53,6 +53,57 @@ namespace WeightTracker.Web.Migrations
                     b.ToTable("AppSettings");
                 });
 
+            modelBuilder.Entity("WeightTracker.Web.Models.Routine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Routines");
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.RoutineExercise", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExerciseSlug")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Reps")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RoutineId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Sets")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoutineId");
+
+                    b.ToTable("RoutineExercise");
+                });
+
             modelBuilder.Entity("WeightTracker.Web.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -146,6 +197,24 @@ namespace WeightTracker.Web.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WeightTracker.Web.Models.Routine", b =>
+                {
+                    b.HasOne("WeightTracker.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.RoutineExercise", b =>
+                {
+                    b.HasOne("WeightTracker.Web.Models.Routine", null)
+                        .WithMany("Exercises")
+                        .HasForeignKey("RoutineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WeightTracker.Web.Models.WeightEntry", b =>
                 {
                     b.HasOne("WeightTracker.Web.Models.User", null)
@@ -153,6 +222,11 @@ namespace WeightTracker.Web.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.Routine", b =>
+                {
+                    b.Navigation("Exercises");
                 });
 #pragma warning restore 612, 618
         }

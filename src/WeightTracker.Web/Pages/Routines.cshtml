@@ -1,0 +1,70 @@
+@page
+@using WeightTracker.Web.Workouts
+@model RoutinesModel
+@{
+    ViewData["Title"] = "Routines";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header class="app-header">
+        <div>
+            <p class="eyebrow">Workouts</p>
+            <h1>Routines</h1>
+        </div>
+        <a class="primary-action action-button" asp-page="/RoutineEdit">New routine</a>
+    </header>
+
+    <section class="panel" aria-label="Your routines">
+        <div class="section-heading">
+            <h2>Your routines</h2>
+        </div>
+        @if (Model.Routines.Count == 0)
+        {
+            <p class="empty-state">No routines yet. Create one, or start from a template below.</p>
+        }
+        else
+        {
+            <ul class="row-list">
+                @foreach (var routine in Model.Routines)
+                {
+                    <li>
+                        <div>
+                            <strong>@routine.Name</strong>
+                            <span>@string.Join(", ", routine.Exercises.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)?.Name ?? item.ExerciseSlug))</span>
+                        </div>
+                        <form method="post" class="row-actions" asp-page-handler="Delete" asp-route-id="@routine.Id"
+                              onsubmit="return confirm('Delete this routine?');">
+                            <a class="secondary-action secondary-action--neutral action-button"
+                               asp-page="/RoutineEdit" asp-route-id="@routine.Id" aria-label="Edit @routine.Name">Edit</a>
+                            <button type="submit" class="secondary-action" aria-label="Delete @routine.Name">Delete</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="panel" aria-label="Templates">
+        <div class="section-heading">
+            <h2>Templates</h2>
+            <span>Adds a copy you can edit</span>
+        </div>
+        <ul class="row-list">
+            @foreach (var template in RoutineTemplates.All)
+            {
+                <li>
+                    <div>
+                        <strong>@template.Name</strong>
+                        <span>@template.Description</span>
+                        <span>@string.Join(", ", template.Items.Select(item => $"{ExerciseCatalog.Find(item.ExerciseSlug)!.Name} {item.Sets}x{item.Reps}"))</span>
+                    </div>
+                    <form method="post" asp-page-handler="Template" asp-route-slug="@template.Slug" data-submit-once>
+                        <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use the @template.Name template">Use</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </section>
+</div>

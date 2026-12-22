@@ -37,8 +37,8 @@ so merge them in order. Nothing merges until the owner has tested it.
 - Goal progress was dropped: no start weight is stored per goal, and the dashboard already shows the gap and forecast.
 
 ### M4 Exercises and routines: `feature/workout-routines`
-- [ ] `ExerciseCatalog` with cues and an animation each; `/Exercises`.
-- [ ] `Routine`, `RoutineExercise`; `/Routines` with create, edit, delete and start from a template.
+- [x] `ExerciseCatalog` with cues and an animation each; `/Exercises`.
+- [x] `Routine`, `RoutineExercise`; `/Routines` with create, edit, delete and start from a template.
 - Accept: every catalogue exercise has a valid animation; every template uses known exercises.
 
 ### M5 Workout log: `feature/workout-log`

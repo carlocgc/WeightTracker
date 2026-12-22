@@ -28,6 +28,7 @@
 - Goal tracking and trend charts.
 - Recent history and aggregate metrics.
 - Stats page with pace, streaks, BMI, and monthly and day-of-week patterns.
+- Exercise library with animated demonstrations, and workout routines with templates.
 - CSV export/import for weight entries.
 - Guarded delete-all flow for weight data.
 - Separate password-protected accounts, each with its own data and settings.
