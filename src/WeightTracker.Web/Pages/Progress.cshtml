@@ -24,6 +24,16 @@
         }
     </header>
 
+    <section class="panel" aria-label="Demonstration">
+        @Html.Raw(ExerciseAnimation.Render(Model.Exercise.Motion, Model.Exercise.Name))
+        <ul class="muted">
+            @foreach (var cue in Model.Exercise.Cues)
+            {
+                <li>@cue</li>
+            }
+        </ul>
+    </section>
+
     @if (!Model.Progress.HasSets)
     {
         <p class="empty-state">No finished sets yet. Tick off a set in a workout to start tracking this exercise.</p>
@@ -127,16 +137,6 @@
             </ul>
         </section>
     }
-
-    <section class="panel" aria-label="Demonstration">
-        @Html.Raw(ExerciseAnimation.Render(Model.Exercise.Motion, Model.Exercise.Name))
-        <ul class="muted">
-            @foreach (var cue in Model.Exercise.Cues)
-            {
-                <li>@cue</li>
-            }
-        </ul>
-    </section>
 </div>
 
 @section Scripts {

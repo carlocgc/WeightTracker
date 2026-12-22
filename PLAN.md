@@ -81,6 +81,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M15 Exercise list: `feature/exercise-list`
 - [x] The Progress list on Workouts matches Recent workouts: name, last week and best, with a View button.
 
+### M16 Demonstration first: `feature/progress-demo-top`
+- [x] The animation and tips are at the top of an exercise's Progress page.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
