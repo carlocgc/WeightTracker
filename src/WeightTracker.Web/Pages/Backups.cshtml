@@ -1,0 +1,57 @@
+@page
+@using WeightTracker.Web.Services
+@model BackupsModel
+@{
+    ViewData["Title"] = "Backups";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header class="app-header">
+        <div>
+            <p class="eyebrow">WeightTracker</p>
+            <h1>Backups</h1>
+        </div>
+        <form method="post" asp-page-handler="Create">
+            <button type="submit" class="primary-action">Back up now</button>
+        </form>
+    </header>
+
+    <section class="panel" aria-label="Backup files">
+        <div class="section-heading">
+            <h2>Saved backups</h2>
+            <span>@Model.ScheduleDescription</span>
+        </div>
+        @if (Model.Backups.Count == 0)
+        {
+            <p class="empty-state">No backups yet.</p>
+        }
+        else
+        {
+            <ul class="row-list">
+                @foreach (var backup in Model.Backups)
+                {
+                    <li>
+                        <div>
+                            <strong>@backup.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</strong>
+                            <span>@BackupsModel.KindLabel(backup.Kind), @((backup.SizeBytes / 1024d).ToString("N0")) KB</span>
+                        </div>
+                        <form method="post" class="row-actions">
+                            <input type="hidden" name="name" value="@backup.Name" />
+                            <a class="secondary-action secondary-action--neutral action-button"
+                               asp-page-handler="Download" asp-route-name="@backup.Name">Download</a>
+                            <button type="submit" class="secondary-action" asp-page-handler="Delete"
+                                    onclick="return confirm('Delete this backup?');">Delete</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <p class="dialog-copy">
+        A backup is a complete copy of the database. Backups are stored beside the live database, so download one now and
+        then to keep a copy on another device. The README explains how to restore.
+    </p>
+</div>

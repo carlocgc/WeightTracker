@@ -4,14 +4,7 @@ This roadmap tracks future product and delivery work only. Completed feature beh
 
 ## Development Order
 
-### 1. Database Schema Management
-
-Decide whether production startup should continue using `EnsureCreatedAsync` or move to EF Core migrations.
-
-- Prefer migrations before relying on long-lived user data.
-- Add initial migration files if choosing migrations.
-- Make startup initialization idempotent.
-- Keep test database setup simple and isolated.
+Backups, accounts, metrics and workouts are in progress; see `PLAN.md`.
 
 ### 2. Settings Page
 

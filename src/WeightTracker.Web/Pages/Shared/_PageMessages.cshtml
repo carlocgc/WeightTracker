@@ -1,0 +1,9 @@
+@model string?
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+}
+@if (!string.IsNullOrWhiteSpace(Model))
+{
+    <div class="status-message" role="status">@Model</div>
+}
