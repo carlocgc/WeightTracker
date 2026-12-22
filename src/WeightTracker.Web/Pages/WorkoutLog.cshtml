@@ -40,6 +40,7 @@
         var exercise = ExerciseCatalog.Find(group.Key);
         var name = exercise?.Name ?? group.Key;
         var progress = Model.Progress[group.Key];
+        var (repUnit, repStep) = exercise?.IsTimed == true ? ("sec", 5) : ("reps", 1);
         <section class="panel" id="@group.Key" aria-label="@name">
             <div class="section-heading">
                 <h2>@name</h2>
@@ -74,14 +75,14 @@
                     {
                         <div>
                             <dt>@best.Date.ToString("d MMM yyyy", culture)</dt>
-                            <dd>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit)</dd>
+                            <dd>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit, exercise)</dd>
                         </div>
                     }
                 </dl>
-                <p class="muted">Heaviest: @WorkoutsModel.FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Model.Unit)</p>
+                <p class="muted">Heaviest: @WorkoutsModel.FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Model.Unit, exercise)</p>
                 <p class="muted">
                     Last time, @progress.LastSession[0].Date.ToString("d MMM", culture):
-                    @string.Join(", ", progress.LastSession.Select(set => WorkoutsModel.FormatSet(set.WeightKg, set.Reps, Model.Unit)))
+                    @string.Join(", ", progress.LastSession.Select(set => WorkoutsModel.FormatSet(set.WeightKg, set.Reps, Model.Unit, exercise)))
                 </p>
             }
             else
@@ -146,12 +147,12 @@
                                 <button type="button" data-step="@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit more">+</button>
                             </div>
                             <div class="stepper">
-                                <button type="button" data-step="-1" aria-label="@label: one rep less">&minus;</button>
+                                <button type="button" data-step="-@repStep" aria-label="@label: @repStep @repUnit less">&minus;</button>
                                 <span>
-                                    <input type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@label reps" />
-                                    <small aria-hidden="true">reps</small>
+                                    <input type="number" inputmode="numeric" min="0" max="@(exercise?.MaximumReps ?? RoutineService.MaximumReps)" name="Sets[@index].Reps" value="@input.Reps" aria-label="@label @repUnit" />
+                                    <small aria-hidden="true">@repUnit</small>
                                 </span>
-                                <button type="button" data-step="1" aria-label="@label: one rep more">+</button>
+                                <button type="button" data-step="@repStep" aria-label="@label: @repStep @repUnit more">+</button>
                             </div>
                         }
                     </li>

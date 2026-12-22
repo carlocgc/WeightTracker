@@ -110,6 +110,10 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M23 Exercise picker: `feature/exercise-picker`
 - [x] Routines and workouts choose an exercise from a searchable list with muscle group buttons. The Exercises page has the same filter.
 
+### M24 Timed exercises: `feature/timed-exercises`
+- [x] Holds and carries are logged in seconds, with optional added weight: plank, wall sit, dead hang and farmer's carry.
+- Decision: seconds are stored in the reps column, so there is no database change, and a longer hold counts as a personal best the way more reps do.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

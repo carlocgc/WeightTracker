@@ -89,10 +89,15 @@ public sealed class WorkoutsModel(
         return new TrackedExercise(
             sets.Key,
             name,
-            lastWeek is null ? "none" : FormatSet(lastWeek.WeightKg, lastWeek.Reps, Unit),
-            FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Unit));
+            lastWeek is null ? "none" : FormatSet(lastWeek.WeightKg, lastWeek.Reps, Unit, exercise),
+            FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Unit, exercise));
     }
 
-    public static string FormatSet(decimal weightKg, int reps, string unit) =>
-        weightKg == 0 ? $"{reps} reps" : $"{WeightConversionService.Format(weightKg, unit)} x {reps}";
+    public static string FormatSet(decimal weightKg, int reps, string unit, Exercise? exercise)
+    {
+        var isTimed = exercise?.IsTimed == true;
+        return weightKg == 0
+            ? $"{reps} {(isTimed ? "sec" : "reps")}"
+            : $"{WeightConversionService.Format(weightKg, unit)} {(isTimed ? $"for {reps} sec" : $"x {reps}")}";
+    }
 }

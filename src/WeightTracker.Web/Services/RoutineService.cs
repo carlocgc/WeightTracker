@@ -13,6 +13,7 @@ public sealed class RoutineService(WeightTrackerDbContext db)
     public const int MaximumSets = 10;
     public const int MaximumReps = 100;
     public const int MaximumMinutes = 600;
+    public const int MaximumSeconds = 3600;
 
     public Task<List<Routine>> ListAsync(CancellationToken cancellationToken = default) =>
         db.Routines
