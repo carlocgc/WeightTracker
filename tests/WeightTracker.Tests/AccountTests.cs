@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using WeightTracker.Web.Data;
 using WeightTracker.Web.Models;
 using WeightTracker.Web.Services;
+using WeightTracker.Web.Workouts;
 
 namespace WeightTracker.Tests;
 
@@ -94,6 +95,47 @@ public sealed class AccountTests
         Assert.All(Enumerable.Range(0, LoginLimiter.MaximumAttempts), _ => Assert.True(limiter.TryAttempt("Owner")));
         Assert.False(limiter.TryAttempt(" owner "));
         Assert.True(limiter.TryAttempt("sam"));
+    }
+
+    [Fact]
+    public async Task Pages_OnlyUseScriptsTheSecurityPolicyAllows()
+    {
+        using var app = new AccountTestApp();
+        using var browser = app.Browser();
+        await app.SetUpAdminAsync(browser);
+        var created = await app.PostAsync(browser, "/Workouts", "/Workouts?handler=Start");
+        await app.PostAsync(browser, "/Backups", "/Backups?handler=Create");
+        await app.PostAsync(browser, "/Routines", "/Routines?handler=Template&slug=" + RoutineTemplates.All[0].Slug);
+
+        foreach (var path in new[]
+        {
+            "/", "/Stats", "/Workouts", created.Headers.Location!.OriginalString, "/Progress/bench-press", "/Routines", "/RoutineEdit",
+            "/Exercises", "/Settings", "/Users", "/Backups", "/Error",
+        })
+        {
+            var response = await browser.GetAsync(path);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+            var nonce = Regex.Match(response.Headers.GetValues("Content-Security-Policy").Single(), "'nonce-([^']+)'").Groups[1].Value;
+
+            var html = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotMatch("<[^>]+\\s(on[a-z]+|style)=\"", html);
+            Assert.All(Regex.Matches(html, "<script(?![^>]*\\ssrc=)[^>]*>"), script =>
+                Assert.Contains($"nonce=\"{nonce}\"", WebUtility.HtmlDecode(script.Value)));
+        }
+    }
+
+    [Fact]
+    public async Task RequireHttps_RefusesHttpAndSecuresCookies()
+    {
+        using var app = new AccountTestApp();
+        using var strict = app.WithWebHostBuilder(builder => builder.UseSetting("RequireHttps", "true"));
+        using var http = strict.CreateClient();
+        using var https = strict.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/Setup")).StatusCode);
+        Assert.All((await https.GetAsync("/Setup")).Headers.GetValues("Set-Cookie"), cookie => Assert.Contains("; secure", cookie));
+        Assert.All((await app.SetUpAdminAsync(https)).Headers.GetValues("Set-Cookie"), cookie => Assert.Contains("; secure", cookie));
     }
 
     [Fact]

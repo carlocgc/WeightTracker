@@ -143,7 +143,7 @@
     <partial name="_ChartScripts" />
     @if (Model.Cardio is { } chart)
     {
-        <script>
+        <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
             createSeriesChart('weeklyMinutesChart', 'bar',
                 @Json.Serialize(chart.Weeks.Select(week => week.Date.ToString("d MMM yyyy", culture))),
                 @Json.Serialize(chart.Weeks.Select(week => week.Minutes)),
@@ -152,7 +152,7 @@
     }
     else
     {
-        <script>
+        <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
             createSeriesChart('weeklyMaxChart', 'line',
                 @Json.Serialize(weeks.Select(week => week.WeekStart.ToString("d MMM yyyy", culture))),
                 @Json.Serialize(weeks.Select(week => Model.ShowReps ? week.Reps : Model.ToUnit(week.WeightKg))),

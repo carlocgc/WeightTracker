@@ -201,7 +201,7 @@
 </form>
 
 @section Scripts {
-    <script>
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         const form = document.querySelector('[data-workout]');
         const dateInput = form.querySelector('[name="Date"]');
         const status = document.querySelector('[data-save-status]');

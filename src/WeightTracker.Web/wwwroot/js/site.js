@@ -8,6 +8,14 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.querySelectorAll('.exercise-animation').forEach((svg) => svg.pauseAnimations());
 }
 
+// Set data-confirm on a form, or on one of its buttons, to ask before submitting.
+document.addEventListener('submit', (event) => {
+  const message = event.submitter?.dataset.confirm ?? event.target.dataset.confirm;
+  if (message && !confirm(message)) {
+    event.preventDefault();
+  }
+});
+
 // Stops a double click creating or changing something twice.
 document.querySelectorAll('form[data-submit-once]').forEach((form) => {
   let submitted = false;

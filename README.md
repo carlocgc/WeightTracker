@@ -20,7 +20,7 @@
 </p>
 
 > **Warning**
-> Do not expose WeightTracker directly to the internet. It requires a login, but a dedicated security review has not been completed. Run it only locally, on trusted networks, or behind access-controlled infrastructure.
+> Do not forward a port from the internet straight to WeightTracker. It has had no independent security review and has no two-factor login. See [Exposing it to the internet](#exposing-it-to-the-internet).
 
 ## Features
 
@@ -58,6 +58,27 @@ If the first admin's password is lost and no other admin can reset it, stop the 
 ```sql
 UPDATE Users SET PasswordHash = '' WHERE Id = 1;
 ```
+
+## Exposing it to the internet
+
+Safest first:
+
+1. Keep it private and connect through a VPN such as Tailscale or WireGuard.
+2. Put it behind a proxy that has its own login, such as Cloudflare Tunnel with Cloudflare Access, or Authelia. That is also how to get two-factor login.
+
+For the second option:
+
+- Create the admin account first.
+- Make the app reachable only through the proxy, and serve it over HTTPS.
+- Set these variables:
+
+| Environment variable | Value | Why |
+| --- | --- | --- |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` | Tells the app the visitor's address and that they used HTTPS |
+| `RequireHttps` | `true` | Refuses plain HTTP, so login cookies never travel unencrypted |
+| `AllowedHosts` | `weights.example.com` | Refuses requests for any other host name |
+
+With `RequireHttps` or `AllowedHosts` set, opening the app by its local address stops working. Use the public address at home too.
 
 ## Backups
 

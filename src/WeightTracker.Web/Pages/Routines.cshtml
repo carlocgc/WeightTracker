@@ -44,7 +44,7 @@
                             <a class="secondary-action secondary-action--neutral action-button"
                                asp-page="/RoutineEdit" asp-route-id="@routine.Id" aria-label="Edit @routine.Name">Edit</a>
                             <button type="submit" class="secondary-action" asp-page-handler="Delete" asp-route-id="@routine.Id"
-                                    onclick="return confirm('Delete this routine?');" aria-label="Delete @routine.Name">Delete</button>
+                                    data-confirm="Delete this routine?" aria-label="Delete @routine.Name">Delete</button>
                         </form>
                     </li>
                 }

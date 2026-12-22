@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using WeightTracker.Web;
 using WeightTracker.Web.Data;
 using WeightTracker.Web.Pages;
 using WeightTracker.Web.Services;
@@ -103,6 +104,27 @@ builder.Services.AddHostedService<BackupScheduler>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseSecurityHeaders();
+var requireHttps = app.Configuration.GetValue<bool>("RequireHttps");
+if (requireHttps)
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.IsHttps)
+        {
+            await next();
+            return;
+        }
+
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await context.Response.WriteAsync("This app accepts HTTPS only. Behind a proxy, set ASPNETCORE_FORWARDEDHEADERS_ENABLED=true.");
+    });
+}
+
+app.UseCookiePolicy(new CookiePolicyOptions
+{
+    Secure = requireHttps ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest,
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");

@@ -265,7 +265,7 @@
                     asp-page-handler="Delete"
                     data-delete-entry
                     hidden="@(initialDay is null || !initialDay.HasEntry || initialDay.IsToday)"
-                    onclick="return confirm('Delete this past entry?');">
+                    data-confirm="Delete this past entry?">
                 Delete
             </button>
         </div>
@@ -367,7 +367,7 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <partial name="_ChartScripts" />
-    <script>
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         document.querySelectorAll('[data-decimal-input]').forEach((input) => {
             input.addEventListener('input', () => {
                 const separator = input.value.includes(',') ? ',' : '.';
