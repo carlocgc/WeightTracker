@@ -91,6 +91,7 @@ builder.Services.AddScoped<WeightEntryService>();
 builder.Services.AddScoped<WeightDataService>();
 builder.Services.AddScoped<MetricsService>();
 builder.Services.AddScoped<RoutineService>();
+builder.Services.AddScoped<WorkoutService>();
 builder.Services.AddScoped<BackupService>();
 builder.Services.AddHostedService<BackupScheduler>();
 

@@ -1,0 +1,222 @@
+using Microsoft.EntityFrameworkCore;
+using WeightTracker.Web.Data;
+using WeightTracker.Web.Models;
+using WeightTracker.Web.Workouts;
+
+namespace WeightTracker.Web.Services;
+
+public sealed class SetInput
+{
+    public int Id { get; set; }
+
+    /// <summary>In the user's display unit.</summary>
+    public decimal? Weight { get; set; }
+
+    public int? Reps { get; set; }
+
+    public bool Done { get; set; }
+}
+
+public sealed class WorkoutService(
+    WeightTrackerDbContext db,
+    SettingsService settingsService,
+    ILocalDateProvider localDateProvider)
+{
+    public const int MaximumWeightKg = 1000;
+    private const int MaximumSetsPerExercise = 20;
+
+    public Task<List<Workout>> ListRecentAsync(int count, CancellationToken cancellationToken = default) =>
+        db.Workouts
+            .AsNoTracking()
+            .Include(workout => workout.Sets)
+            .OrderByDescending(workout => workout.Date)
+            .ThenByDescending(workout => workout.Id)
+            .Take(count)
+            .ToListAsync(cancellationToken);
+
+    public Task<Workout?> GetAsync(int id, CancellationToken cancellationToken = default) =>
+        db.Workouts
+            .Include(workout => workout.Sets.OrderBy(set => set.Position).ThenBy(set => set.SetNumber))
+            .SingleOrDefaultAsync(workout => workout.Id == id, cancellationToken);
+
+    /// <summary>Starts a workout today with the routine's sets planned at the weights used last time.</summary>
+    public async Task<Workout?> StartAsync(int? routineId, CancellationToken cancellationToken = default)
+    {
+        var workout = new Workout { Name = "Workout", Date = await localDateProvider.GetTodayAsync(cancellationToken) };
+        if (routineId is not null)
+        {
+            var routine = await db.Routines.AsNoTracking()
+                .Include(item => item.Exercises)
+                .SingleOrDefaultAsync(item => item.Id == routineId, cancellationToken);
+            if (routine is null)
+            {
+                return null;
+            }
+
+            workout.Name = routine.Name;
+            foreach (var exercise in routine.Exercises.OrderBy(item => item.Position))
+            {
+                await PlanAsync(workout, exercise.ExerciseSlug, exercise.Position, exercise.Sets, exercise.Reps, cancellationToken);
+            }
+        }
+
+        db.Workouts.Add(workout);
+        await db.SaveChangesAsync(cancellationToken);
+        return workout;
+    }
+
+    /// <summary>Saves every set, or nothing if any value is invalid. Returns an error message, or null when saved.</summary>
+    public async Task<string?> SaveAsync(
+        int id,
+        DateOnly date,
+        IReadOnlyList<SetInput> inputs,
+        CancellationToken cancellationToken = default)
+    {
+        var workout = await GetAsync(id, cancellationToken);
+        if (workout is null)
+        {
+            return "That workout no longer exists.";
+        }
+
+        if (date > await localDateProvider.GetTodayAsync(cancellationToken) || date == default)
+        {
+            return "Choose a date that isn't in the future.";
+        }
+
+        var unit = (await settingsService.GetAsync(cancellationToken)).DisplayUnit;
+        var changes = new List<(WorkoutSet Set, decimal? WeightKg, int Reps, bool IsDone)>();
+        foreach (var input in inputs)
+        {
+            var set = workout.Sets.SingleOrDefault(item => item.Id == input.Id);
+            if (set is null)
+            {
+                return "That workout has changed. Reload the page.";
+            }
+
+            var weightKg = input.Weight switch
+            {
+                null => ExerciseCatalog.Find(set.ExerciseSlug)?.IsBodyweight == true ? 0m : (decimal?)null,
+                0 => 0m,
+                < 0 or > MaximumWeightKg * 3 => -1m,
+                _ => decimal.Round(WeightConversionService.ToKilograms(input.Weight.Value, unit), 3)
+            };
+            if (weightKg is < 0 or > MaximumWeightKg)
+            {
+                return $"Enter a weight from 0 to {WeightConversionService.Format(MaximumWeightKg, unit)}.";
+            }
+
+            if (input.Reps is < 0 or > RoutineService.MaximumReps || (input.Done && input.Reps is null or 0))
+            {
+                return $"Enter 1 to {RoutineService.MaximumReps} reps for each finished set.";
+            }
+
+            if (input.Done && weightKg is null)
+            {
+                return "Enter a weight for each finished set.";
+            }
+
+            changes.Add((set, weightKg, input.Reps ?? 0, input.Done));
+        }
+
+        workout.Date = date;
+        foreach (var (set, weightKg, reps, isDone) in changes)
+        {
+            (set.WeightKg, set.Reps, set.IsDone) = (weightKg, reps, isDone);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return null;
+    }
+
+    /// <summary>Adds one more set of an exercise, or plans three when the workout doesn't have it yet.</summary>
+    public async Task<bool> AddAsync(int id, string? slug, CancellationToken cancellationToken = default)
+    {
+        var workout = await GetAsync(id, cancellationToken);
+        if (workout is null || ExerciseCatalog.Find(slug) is null)
+        {
+            return false;
+        }
+
+        var last = workout.Sets.LastOrDefault(set => set.ExerciseSlug == slug);
+        if (last is null)
+        {
+            var position = workout.Sets.Select(set => set.Position).DefaultIfEmpty(-1).Max() + 1;
+            await PlanAsync(workout, slug!, position, 3, 8, cancellationToken);
+        }
+        else if (last.SetNumber < MaximumSetsPerExercise)
+        {
+            workout.Sets.Add(new WorkoutSet
+            {
+                ExerciseSlug = last.ExerciseSlug,
+                Position = last.Position,
+                SetNumber = last.SetNumber + 1,
+                WeightKg = last.WeightKg,
+                Reps = last.Reps,
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
+        await db.Workouts.Where(workout => workout.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+
+    /// <summary>Finished sets for the given exercises, or all of them. Pass a workout to see only what came before it.</summary>
+    public async Task<ILookup<string, PerformedSet>> GetPerformedSetsAsync(
+        IReadOnlyCollection<string>? slugs = null,
+        Workout? before = null,
+        CancellationToken cancellationToken = default)
+    {
+        // shortcut: loads the user's whole history of these exercises, fine for years of training. SQLite can't compare decimals for MAX.
+        var query =
+            from workout in db.Workouts
+            from set in workout.Sets
+            where set.IsDone
+            select new { workout, set };
+        if (slugs is not null)
+        {
+            query = query.Where(item => slugs.Contains(item.set.ExerciseSlug));
+        }
+
+        if (before is not null)
+        {
+            query = query.Where(item => item.workout.Date < before.Date
+                || (item.workout.Date == before.Date && item.workout.Id < before.Id));
+        }
+
+        var sets = await query
+            .Select(item => new PerformedSet(
+                item.workout.Id,
+                item.workout.Date,
+                item.set.ExerciseSlug,
+                item.set.SetNumber,
+                item.set.WeightKg ?? 0,
+                item.set.Reps))
+            .ToListAsync(cancellationToken);
+        return sets.ToLookup(set => set.ExerciseSlug);
+    }
+
+    private async Task PlanAsync(
+        Workout workout,
+        string slug,
+        int position,
+        int sets,
+        int reps,
+        CancellationToken cancellationToken)
+    {
+        var history = await GetPerformedSetsAsync([slug], cancellationToken: cancellationToken);
+        var lastSession = new ExerciseProgress(history[slug], DayOfWeek.Monday).LastSession;
+        for (var index = 0; index < sets; index++)
+        {
+            workout.Sets.Add(new WorkoutSet
+            {
+                ExerciseSlug = slug,
+                Position = position,
+                SetNumber = index + 1,
+                WeightKg = lastSession.Count == 0 ? null : lastSession[Math.Min(index, lastSession.Count - 1)].WeightKg,
+                Reps = reps,
+            });
+        }
+    }
+}

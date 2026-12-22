@@ -1,0 +1,86 @@
+@page "{slug}"
+@using System.Globalization
+@using WeightTracker.Web.Workouts
+@model ProgressModel
+@{
+    ViewData["Title"] = Model.Exercise.Name;
+    var culture = CultureInfo.InvariantCulture;
+    var weeks = Model.Progress.Weeks;
+}
+
+<div class="page">
+    <header class="app-header">
+        <div>
+            <p class="eyebrow">Progress</p>
+            <h1>@Model.Exercise.Name</h1>
+        </div>
+        <a class="secondary-action secondary-action--neutral action-button" asp-page="/Workouts">All workouts</a>
+    </header>
+
+    @if (!Model.Progress.HasSets)
+    {
+        <p class="empty-state">No finished sets yet. Tick off a set in a workout to start tracking this exercise.</p>
+    }
+    else
+    {
+        var best = Model.Progress.Best!;
+        <section class="insight-grid" aria-label="Key figures">
+            <article>
+                <span>Best set</span>
+                <strong>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit)</strong>
+                <span>@best.Date.ToString("d MMM yyyy", culture)</span>
+            </article>
+            <article>
+                <span>Estimated one-rep max</span>
+                <strong>@Model.FormatOneRepMax(Model.Progress.BestOneRepMaxKg)</strong>
+                <span>From sets of up to 12 reps</span>
+            </article>
+            <article>
+                <span>Last trained</span>
+                <strong>@Model.Progress.LastSession[0].Date.ToString("d MMM yyyy", culture)</strong>
+            </article>
+        </section>
+
+        <section class="panel" aria-label="Weekly max">
+            <div class="section-heading">
+                <h2>@(Model.ShowReps ? "Most reps each week" : "Heaviest set each week")</h2>
+                <span>Weeks you trained it</span>
+            </div>
+            <div class="chart-frame"><canvas id="weeklyMaxChart" role="img" aria-label="Weekly maximum. The table below has the same figures."></canvas></div>
+            <table class="data-table">
+                <thead><tr><th scope="col">Week of</th><th scope="col">Heaviest set</th><th scope="col">Estimated one-rep max</th></tr></thead>
+                <tbody>
+                    @foreach (var week in weeks.Reverse())
+                    {
+                        <tr>
+                            <td>@week.WeekStart.ToString("d MMM yyyy", culture)</td>
+                            <td>@WorkoutsModel.FormatSet(week.WeightKg, week.Reps, Model.Unit)</td>
+                            <td>@Model.FormatOneRepMax(week.OneRepMaxKg)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+
+    <section class="panel" aria-label="Demonstration">
+        @Html.Raw(ExerciseAnimation.Render(Model.Exercise.Motion, Model.Exercise.Name))
+        <ul class="muted">
+            @foreach (var cue in Model.Exercise.Cues)
+            {
+                <li>@cue</li>
+            }
+        </ul>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ChartScripts" />
+    <script>
+        createSeriesChart('weeklyMaxChart', 'line',
+            @Json.Serialize(weeks.Select(week => week.WeekStart.ToString("d MMM yyyy", culture))),
+            @Json.Serialize(weeks.Select(week => Model.ShowReps ? week.Reps : Model.ToUnit(week.WeightKg))),
+            @Json.Serialize(Model.ShowReps ? "reps" : Model.Unit),
+            { details: @Json.Serialize(weeks.Select(week => $"{week.Reps} reps")) });
+    </script>
+}

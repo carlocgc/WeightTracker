@@ -1,0 +1,108 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using WeightTracker.Web.Models;
+using WeightTracker.Web.Services;
+using WeightTracker.Web.Workouts;
+
+namespace WeightTracker.Web.Pages;
+
+public sealed class WorkoutLogModel(
+    WorkoutService workoutService,
+    SettingsService settingsService,
+    ILocalDateProvider localDateProvider) : PageModel
+{
+    public const int ComparisonWeeks = 4;
+
+    [BindProperty(SupportsGet = true)]
+    public int Id { get; set; }
+
+    [BindProperty]
+    public DateOnly Date { get; set; }
+
+    [BindProperty]
+    public List<SetInput> Sets { get; set; } = [];
+
+    public Workout Workout { get; private set; } = null!;
+
+    public string Unit { get; private set; } = "kg";
+
+    public DateOnly Today { get; private set; }
+
+    public IReadOnlyDictionary<string, ExerciseProgress> Progress { get; private set; } =
+        new Dictionary<string, ExerciseProgress>();
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken) => await ShowAsync(cancellationToken);
+
+    /// <summary>Called by the page after each change, so a closed tab or flat battery loses nothing.</summary>
+    public async Task<IActionResult> OnPostAutosaveAsync(CancellationToken cancellationToken)
+    {
+        var error = await SaveAsync(cancellationToken);
+        return error is null ? new OkResult() : BadRequest(error);
+    }
+
+    public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
+    {
+        if (await SaveAsync(cancellationToken) is { } error)
+        {
+            return await ShowErrorAsync(error, cancellationToken);
+        }
+
+        return RedirectToPage("/Workouts");
+    }
+
+    public async Task<IActionResult> OnPostAddAsync(string? slug, CancellationToken cancellationToken)
+    {
+        if (await SaveAsync(cancellationToken) is { } error)
+        {
+            return await ShowErrorAsync(error, cancellationToken);
+        }
+
+        if (!await workoutService.AddAsync(Id, slug, cancellationToken))
+        {
+            return await ShowErrorAsync("Choose an exercise from the list.", cancellationToken);
+        }
+
+        return RedirectToPage(null, null, new { id = Id }, slug);
+    }
+
+    public decimal? ToUnit(decimal? weightKg) => weightKg is > 0
+        ? decimal.Round(WeightConversionService.FromKilograms(weightKg.Value, Unit), 2)
+        : weightKg;
+
+    private async Task<string?> SaveAsync(CancellationToken cancellationToken) => ModelState.IsValid
+        ? await workoutService.SaveAsync(Id, Date, Sets, cancellationToken)
+        : "Enter numbers for weight and reps, and a valid date.";
+
+    private async Task<IActionResult> ShowErrorAsync(string error, CancellationToken cancellationToken)
+    {
+        ModelState.Clear();
+        ModelState.AddModelError(string.Empty, error);
+        return await ShowAsync(cancellationToken);
+    }
+
+    private async Task<IActionResult> ShowAsync(CancellationToken cancellationToken)
+    {
+        var workout = await workoutService.GetAsync(Id, cancellationToken);
+        if (workout is null)
+        {
+            return NotFound();
+        }
+
+        var settings = await settingsService.GetAsync(cancellationToken);
+        Workout = workout;
+        Unit = settings.DisplayUnit;
+        Today = await localDateProvider.GetTodayAsync(cancellationToken);
+
+        var slugs = workout.Sets.Select(set => set.ExerciseSlug).Distinct().ToList();
+        var history = await workoutService.GetPerformedSetsAsync(slugs, workout, cancellationToken);
+        Progress = slugs.ToDictionary(slug => slug, slug => new ExerciseProgress(history[slug], settings.WeekStartsOn));
+
+        // After a rejected save, show what was typed rather than what is stored.
+        var typed = Sets.DistinctBy(input => input.Id).ToDictionary(input => input.Id);
+        Sets = workout.Sets
+            .Select(set => typed.GetValueOrDefault(set.Id)
+                ?? new SetInput { Id = set.Id, Weight = ToUnit(set.WeightKg), Reps = set.Reps, Done = set.IsDone })
+            .ToList();
+        return Page();
+    }
+}

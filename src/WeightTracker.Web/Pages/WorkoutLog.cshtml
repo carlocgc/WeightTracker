@@ -1,0 +1,162 @@
+@page "{id:int}"
+@using System.Globalization
+@using WeightTracker.Web.Services
+@using WeightTracker.Web.Workouts
+@model WorkoutLogModel
+@{
+    ViewData["Title"] = Model.Workout.Name;
+    var culture = CultureInfo.InvariantCulture;
+    var indexes = Model.Workout.Sets.Select((set, index) => (set.Id, index)).ToDictionary(item => item.Id, item => item.index);
+}
+
+<partial name="_PageMessages" model="null" />
+
+<form method="post" class="page" data-workout asp-route-id="@Model.Id">
+    <header class="app-header">
+        <div>
+            <p class="eyebrow">Workout</p>
+            <h1>@Model.Workout.Name</h1>
+        </div>
+        <input class="text-input workout-date" type="date" name="Date" aria-label="Workout date"
+               value="@Model.Workout.Date.ToString("yyyy-MM-dd", culture)" max="@Model.Today.ToString("yyyy-MM-dd", culture)" required />
+    </header>
+
+    @* The first submit button is what Enter triggers, so it must be the plain save. *@
+    <button type="submit" hidden>Save</button>
+
+    @foreach (var group in Model.Workout.Sets.GroupBy(set => set.ExerciseSlug))
+    {
+        var exercise = ExerciseCatalog.Find(group.Key);
+        var name = exercise?.Name ?? group.Key;
+        var progress = Model.Progress[group.Key];
+        <section class="panel" id="@group.Key" aria-label="@name">
+            <div class="section-heading">
+                <h2>@name</h2>
+                <a asp-page="/Progress" asp-route-slug="@group.Key">Progress</a>
+            </div>
+
+            @if (progress.HasSets)
+            {
+                <dl class="comparison">
+                    @{ var weeksAgo = 0; }
+                    @foreach (var week in progress.PreviousWeeks(Model.Workout.Date, WorkoutLogModel.ComparisonWeeks))
+                    {
+                        weeksAgo++;
+                        <div>
+                            <dt>@(weeksAgo == 1 ? "Last week" : $"{weeksAgo} weeks ago")</dt>
+                            <dd>@(week is null ? "-" : WorkoutsModel.FormatSet(week.WeightKg, week.Reps, Model.Unit))</dd>
+                        </div>
+                    }
+                    <div>
+                        <dt>Best</dt>
+                        <dd>@WorkoutsModel.FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Model.Unit)</dd>
+                    </div>
+                </dl>
+                <p class="muted">
+                    Last time, @progress.LastSession[0].Date.ToString("d MMM", culture):
+                    @string.Join(", ", progress.LastSession.Select(set => WorkoutsModel.FormatSet(set.WeightKg, set.Reps, Model.Unit)))
+                </p>
+            }
+            else
+            {
+                <p class="muted">First time logging this exercise.</p>
+            }
+
+            <table class="set-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Set</th>
+                        <th scope="col">@(exercise?.IsBodyweight == true ? "Added " : null)@Model.Unit</th>
+                        <th scope="col">Reps</th>
+                        <th scope="col">Done</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var set in group)
+                    {
+                        var index = indexes[set.Id];
+                        var input = Model.Sets[index];
+                        <tr>
+                            <td>@set.SetNumber<input type="hidden" name="Sets[@index].Id" value="@set.Id" /></td>
+                            <td><input class="text-input" type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@name set @set.SetNumber weight" /></td>
+                            <td><input class="text-input" type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@name set @set.SetNumber reps" /></td>
+                            <td><input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@name set @set.SetNumber done" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="row-actions">
+                <button type="submit" class="secondary-action secondary-action--neutral" name="slug" value="@group.Key" asp-page-handler="Add" asp-route-id="@Model.Id">Add set</button>
+            </div>
+            @if (exercise is not null)
+            {
+                <details>
+                    <summary>How to do it</summary>
+                    @Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name))
+                    <ul class="muted">
+                        @foreach (var cue in exercise.Cues)
+                        {
+                            <li>@cue</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+    }
+
+    <section class="panel" aria-label="Add an exercise">
+        <div class="row-actions">
+            <select class="text-input" aria-label="Exercise to add" data-add-exercise>
+                <option value="">Choose an exercise</option>
+                @foreach (var group in ExerciseCatalog.All.GroupBy(exercise => exercise.Muscle))
+                {
+                    <optgroup label="@group.Key">
+                        @foreach (var exercise in group)
+                        {
+                            <option value="@exercise.Slug">@exercise.Name</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+            <button type="submit" class="secondary-action secondary-action--neutral" name="slug" value="" asp-page-handler="Add" asp-route-id="@Model.Id" data-add-exercise-submit>Add exercise</button>
+        </div>
+    </section>
+
+    <div class="workout-footer">
+        <span class="muted" role="status" data-save-status></span>
+        <button type="submit" class="primary-action">Finish</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        const form = document.querySelector('[data-workout]');
+        const status = document.querySelector('[data-save-status]');
+        const autosaveUrl = @Json.Serialize(Url.Page("/WorkoutLog", "Autosave", new { id = Model.Id }));
+        let queue = Promise.resolve();
+
+        document.querySelector('[data-add-exercise]').addEventListener('change', (event) => {
+            event.stopPropagation();
+            document.querySelector('[data-add-exercise-submit]').value = event.target.value;
+        });
+
+        async function autosave() {
+            status.textContent = 'Saving...';
+            try {
+                const response = await fetch(autosaveUrl, { method: 'POST', body: new FormData(form), redirect: 'error' });
+                if (response.ok) {
+                    status.textContent = 'Saved';
+                } else {
+                    status.textContent = response.status === 400 ? await response.text() : 'Not saved. Reload the page.';
+                }
+            } catch {
+                status.textContent = 'Not saved. Check your connection.';
+            }
+        }
+
+        // One save at a time, so an older one can't finish last and overwrite newer values.
+        form.addEventListener('change', () => {
+            queue = queue.then(autosave);
+        });
+    </script>
+}
