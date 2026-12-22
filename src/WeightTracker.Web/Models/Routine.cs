@@ -10,6 +10,9 @@ public sealed class Routine : IUserOwned
 
     public required string Name { get; set; }
 
+    /// <summary>Only active routines are offered when starting a workout.</summary>
+    public bool IsActive { get; set; } = true;
+
     public List<RoutineExercise> Exercises { get; set; } = [];
 }
 

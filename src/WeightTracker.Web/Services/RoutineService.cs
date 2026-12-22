@@ -68,6 +68,11 @@ public sealed class RoutineService(WeightTrackerDbContext db)
         return new RoutineResult(routine, null);
     }
 
+    public async Task<bool> SetActiveAsync(int id, bool isActive, CancellationToken cancellationToken = default) =>
+        await db.Routines
+            .Where(routine => routine.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(routine => routine.IsActive, isActive), cancellationToken) > 0;
+
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
         await db.Routines.Where(routine => routine.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
 

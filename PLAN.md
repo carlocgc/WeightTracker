@@ -87,6 +87,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M17 Routine layout: `feature/routine-layout`
 - [x] Routine buttons always sit under the text on phones and beside it on wider screens. Template buttons are always on the right.
 
+### M18 Active routines: `feature/active-routines`
+- [x] Routines can be set active or inactive. Workouts offers only active ones. Existing and new routines are active.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

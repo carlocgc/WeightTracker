@@ -1154,7 +1154,9 @@ details summary {
 }
 
 .routine-rows .row-actions > * {
-  flex: 1;
+  flex: 1 1 auto;
+  padding-inline: 12px;
+  white-space: nowrap;
 }
 
 @media (min-width: 768px) {

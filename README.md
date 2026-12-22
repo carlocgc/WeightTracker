@@ -28,7 +28,7 @@
 - Goal tracking and trend charts.
 - Recent history and aggregate metrics.
 - Stats page with pace, streaks, BMI, and monthly and day-of-week patterns.
-- Exercise library with animated demonstrations, including cardio machines, and workout routines with templates.
+- Exercise library with animated demonstrations, including cardio machines, and workout routines with templates. Set routines active or inactive to choose which ones you can start.
 - Touch-friendly workout log that saves as you go and shows each exercise's recent personal bests and last session, plus weekly progress and estimated one-rep max.
 - Cardio logged as minutes, distance and calories, with best sessions and weekly totals.
 - CSV export/import for weight entries.
