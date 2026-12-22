@@ -88,7 +88,7 @@
                         <input type="hidden" name="Sets[@index].Id" value="@set.Id" />
                         <div class="set-heading">
                             <strong>Set @set.SetNumber</strong>
-                            <button type="submit" class="icon-button" name="setId" value="@set.Id" asp-page-handler="Remove" asp-route-id="@Model.Id" aria-label="Delete @label">&times;</button>
+                            <button type="submit" formnovalidate class="icon-button" name="setId" value="@set.Id" asp-page-handler="Remove" asp-route-id="@Model.Id" aria-label="Delete @label">&times;</button>
                         </div>
                         <label class="done-toggle">
                             <input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@label done" />
