@@ -42,7 +42,7 @@
                             <a class="secondary-action secondary-action--neutral action-button"
                                asp-page-handler="Download" asp-route-name="@backup.Name">Download</a>
                             <button type="submit" class="secondary-action" asp-page-handler="Delete"
-                                    onclick="return confirm('Delete this backup?');">Delete</button>
+                                    data-confirm="Delete this backup?">Delete</button>
                         </form>
                     </li>
                 }

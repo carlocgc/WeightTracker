@@ -102,6 +102,11 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] Creating the admin account needs a code from the log, except in Development.
 - Decision: the limit is temporary and in memory, so nobody can be locked out for good.
 
+### M22 Browser and cookie security: `feature/security-headers`
+- [x] A content security policy blocks scripts that aren't the app's own. Inline scripts need `nonce="@HttpContext.Items[SecurityHeaders.Nonce]"`, and inline handlers such as `onclick` don't run: use `data-confirm` or `site.js`.
+- [x] `RequireHttps=true` refuses plain HTTP and marks every cookie secure.
+- [x] README explains how to expose the app.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

@@ -114,7 +114,7 @@
 
 @section Scripts {
     <partial name="_ChartScripts" />
-    <script>
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         const unit = @Json.Serialize(Model.Unit);
         createSeriesChart('monthlyChart', 'line',
             @Json.Serialize(stats.Months.Select(month => month.Month.ToString("MMM yyyy", culture))),

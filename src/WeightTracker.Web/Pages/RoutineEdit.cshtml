@@ -78,7 +78,7 @@
 </div>
 
 @section Scripts {
-    <script>
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         const rows = document.querySelector('[data-rows]');
         const template = document.querySelector('[data-row-template]');
 
