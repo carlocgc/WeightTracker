@@ -95,7 +95,7 @@ so merge them in order. Nothing merges until the owner has tested it.
 
 ### M20 More exercises: `feature/more-exercises`
 - [x] 18 more exercises, including decline and incline presses, flies, chin-ups, upright rows, face pulls and more leg and arm machines.
-- Skipped: planks and carries, because sets are logged as weight and reps, not time or distance. Shrugs, because the figure's shoulders can't lift.
+- Planks, carries and shrugs followed in M24 and M25.
 
 ### M21 Login hardening: `feature/login-hardening`
 - [x] Login attempts are limited per user name as well as per address, so spreading them over many addresses doesn't help.
@@ -113,6 +113,13 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M24 Timed exercises: `feature/timed-exercises`
 - [x] Holds and carries are logged in seconds, with optional added weight: plank, wall sit, dead hang and farmer's carry.
 - Decision: seconds are stored in the reps column, so there is no database change, and a longer hold counts as a personal best the way more reps do.
+
+### M25 Full exercise library: `feature/exercise-library`
+- [x] 213 exercises in 16 muscle groups, including abductors, adductors, single-leg and single-arm variants, sumo squats, shrugs, Olympic lifts and more cardio.
+- [x] The figure can now lean, move each side on its own, shrug, jump, bend its wrists, and use kettlebells and side cables.
+- Decision: the gaps came from comparing with [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain list). None of its text or pictures are used, because the pictures have no clear licence.
+- Exercises are stored by slug, so never rename or remove one.
+- To add one: copy a similar entry in `ExerciseCatalog.cs`, then check it on the Exercises page. The tests catch limbs that leave the frame or turn the long way round, but not feet below the floor.
 
 ## How to test
 
