@@ -121,6 +121,12 @@ so merge them in order. Nothing merges until the owner has tested it.
 - Exercises are stored by slug, so never rename or remove one.
 - To add one: copy a similar entry in `ExerciseCatalog.cs`, then check it on the Exercises page. The tests catch limbs that leave the frame or turn the long way round, but not feet below the floor.
 
+### M26 More templates: `feature/routine-templates`
+- [x] Body part, well-known and celebrity templates, in groups that open with a tap.
+- Celebrity workouts come from published accounts, and their descriptions say which. Sets that change reps or go to failure use one middle number, because a template holds one rep count per exercise.
+- Skipped: Brie Larson, because the full versions found were journalists' recreations. Supersets and drop sets, because the workout log has no way to show them.
+- Sources: [Golden Six](https://www.fitnessandpower.com/training/workout-routines/arnold-schwarzenegger-golden-six), [Arnold chest and back](https://www.t3.com/news/arnold-schwarzenegger-shares-his-golden-era-chest-and-back-workout-and-its-insane), [Reg Park](https://gymtalk.com/?p=8510), [The Rock](https://exercisewithstyle.com/dwayne-johnson-workout-routine/), [Hemsworth](https://www.aol.com/news/chris-hemsworth-trainer-reveals-exact-121941023.html), [Bruce Lee](https://www.thebioneer.com/bruce-lee-training-routines/), [German Volume](https://barbend.com/german-volume-training/), [Murph](https://www.crossfit.com/heroes).
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
