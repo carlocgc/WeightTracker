@@ -29,7 +29,7 @@
 - Recent history and aggregate metrics.
 - Stats page with pace, streaks, BMI, and monthly and day-of-week patterns.
 - Exercise library with animated demonstrations, and workout routines with templates.
-- Workout log that saves as you go and shows each exercise's max from the last four weeks, plus weekly progress and estimated one-rep max.
+- Touch-friendly workout log that saves as you go and shows each exercise's recent personal bests and last session, plus weekly progress and estimated one-rep max.
 - CSV export/import for weight entries.
 - Guarded delete-all flow for weight data.
 - Separate password-protected accounts, each with its own data and settings.

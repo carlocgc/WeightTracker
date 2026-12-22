@@ -26,6 +26,29 @@ public sealed class ExerciseProgress(IEnumerable<PerformedSet> sets, DayOfWeek w
     public IReadOnlyList<PerformedSet> LastSession =>
         HasSets ? _sets.Where(set => set.WorkoutId == _sets[^1].WorkoutId).ToList() : [];
 
+    /// <summary>
+    /// The latest sessions that set a record, newest first, each shown by its heaviest record set.
+    /// A record is a set that no earlier session matched for both weight and reps.
+    /// </summary>
+    public IReadOnlyList<PerformedSet> PersonalBests(int count)
+    {
+        var records = new List<PerformedSet>();
+        var sessionBests = new List<PerformedSet>();
+        foreach (var session in _sets.GroupBy(set => set.WorkoutId))
+        {
+            var broken = session
+                .Where(set => !records.Any(record => record.WeightKg >= set.WeightKg && record.Reps >= set.Reps))
+                .ToList();
+            if (broken.Count > 0)
+            {
+                records.AddRange(broken);
+                sessionBests.Add(broken.OrderByDescending(set => set.WeightKg).ThenByDescending(set => set.Reps).First());
+            }
+        }
+
+        return sessionBests.AsEnumerable().Reverse().Take(count).ToList();
+    }
+
     /// <summary>Weeks with at least one finished set, oldest first.</summary>
     public IReadOnlyList<WeeklyMax> Weeks => _sets
         .GroupBy(set => MetricsService.StartOfWeek(set.Date, weekStartsOn))

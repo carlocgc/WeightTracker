@@ -37,21 +37,17 @@
 
             @if (progress.HasSets)
             {
+                <h3 class="comparison-title">Recent PBs</h3>
                 <dl class="comparison">
-                    @{ var weeksAgo = 0; }
-                    @foreach (var week in progress.PreviousWeeks(Model.Workout.Date, WorkoutLogModel.ComparisonWeeks))
+                    @foreach (var best in progress.PersonalBests(WorkoutLogModel.PersonalBestCount))
                     {
-                        weeksAgo++;
                         <div>
-                            <dt>@(weeksAgo == 1 ? "Last week" : $"{weeksAgo} weeks ago")</dt>
-                            <dd>@(week is null ? "-" : WorkoutsModel.FormatSet(week.WeightKg, week.Reps, Model.Unit))</dd>
+                            <dt>@best.Date.ToString("d MMM yyyy", culture)</dt>
+                            <dd>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit)</dd>
                         </div>
                     }
-                    <div>
-                        <dt>Best</dt>
-                        <dd>@WorkoutsModel.FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Model.Unit)</dd>
-                    </div>
                 </dl>
+                <p class="muted">Heaviest: @WorkoutsModel.FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Model.Unit)</p>
                 <p class="muted">
                     Last time, @progress.LastSession[0].Date.ToString("d MMM", culture):
                     @string.Join(", ", progress.LastSession.Select(set => WorkoutsModel.FormatSet(set.WeightKg, set.Reps, Model.Unit)))
@@ -62,29 +58,38 @@
                 <p class="muted">First time logging this exercise.</p>
             }
 
-            <table class="set-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Set</th>
-                        <th scope="col">@(exercise?.IsBodyweight == true ? "Added " : null)@Model.Unit</th>
-                        <th scope="col">Reps</th>
-                        <th scope="col">Done</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var set in group)
-                    {
-                        var index = indexes[set.Id];
-                        var input = Model.Sets[index];
-                        <tr data-set="@name set @set.SetNumber">
-                            <td>@set.SetNumber<input type="hidden" name="Sets[@index].Id" value="@set.Id" /></td>
-                            <td><input class="text-input" type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@name set @set.SetNumber weight" /></td>
-                            <td><input class="text-input" type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@name set @set.SetNumber reps" /></td>
-                            <td><input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@name set @set.SetNumber done" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <ol class="set-list">
+                @foreach (var set in group)
+                {
+                    var index = indexes[set.Id];
+                    var input = Model.Sets[index];
+                    var label = $"{name} set {set.SetNumber}";
+                    <li data-set="@label">
+                        <input type="hidden" name="Sets[@index].Id" value="@set.Id" />
+                        <strong>Set @set.SetNumber</strong>
+                        <label class="done-toggle">
+                            <input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@label done" />
+                            <span aria-hidden="true">Done</span>
+                        </label>
+                        <div class="stepper">
+                            <button type="button" data-step="-@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit less">&minus;</button>
+                            <span>
+                                <input type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@label weight" data-weight />
+                                <small aria-hidden="true">@(exercise?.IsBodyweight == true ? "added " : null)@Model.Unit</small>
+                            </span>
+                            <button type="button" data-step="@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit more">+</button>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" data-step="-1" aria-label="@label: one rep less">&minus;</button>
+                            <span>
+                                <input type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@label reps" />
+                                <small aria-hidden="true">reps</small>
+                            </span>
+                            <button type="button" data-step="1" aria-label="@label: one rep more">+</button>
+                        </div>
+                    </li>
+                }
+            </ol>
             <div class="row-actions">
                 <button type="submit" class="secondary-action secondary-action--neutral" name="slug" value="@group.Key" asp-page-handler="Add" asp-route-id="@Model.Id">Add set</button>
             </div>
@@ -190,10 +195,42 @@
             return saving;
         }
 
+        // Sets still to do that had the same weight follow along, so a new weight is entered once.
+        function carryWeight(input) {
+            if (!input.value) {
+                return;
+            }
+
+            const previous = input.dataset.previous ?? input.defaultValue;
+            input.dataset.previous = input.value;
+            for (let row = input.closest('[data-set]').nextElementSibling; row; row = row.nextElementSibling) {
+                const weight = row.querySelector('[data-weight]');
+                if (weight.value === previous && !row.querySelector('[type="checkbox"]').checked) {
+                    weight.value = weight.dataset.previous = input.value;
+                    unsaved.add(row);
+                }
+            }
+        }
+
         form.addEventListener('change', (event) => {
             unsaved.add(event.target.closest('[data-set]') ?? dateInput);
+            if (event.target.matches('[data-weight]')) {
+                carryWeight(event.target);
+            }
             save();
         });
+        form.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-step]');
+            if (button) {
+                const input = button.parentElement.querySelector('input');
+                const value = Number(input.value) + Number(button.dataset.step);
+                const limited = Math.min(Math.max(value, 0), input.max || Infinity);
+                input.value = Math.round(limited * 100) / 100;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+        // Tapping a number selects it, so typing replaces it.
+        form.addEventListener('focusin', (event) => event.target.type === 'number' && event.target.select());
         window.addEventListener('online', () => unsaved.size && save());
         window.addEventListener('pagehide', () => unsaved.forEach((item) => send(item).catch(() => {})));
         window.addEventListener('pageshow', (event) => event.persisted && location.reload());

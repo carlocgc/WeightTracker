@@ -47,6 +47,11 @@ so merge them in order. Nothing merges until the owner has tested it.
 - Accept: weekly max uses the user's week start; the workout being logged is not its own comparison.
 - Decisions: only sets ticked as done count. A blank weight means bodyweight for bodyweight exercises and is rejected on a finished set otherwise. One-rep max uses Epley, for sets of up to 12 reps. Autosave sends only the changed set, so a stale tab or one bad value cannot undo or block other sets.
 
+### M6 Touch input and recent PBs: `feature/workout-touch-input`
+- [x] Show the last three personal bests per exercise in the workout log, in place of the last four weeks' max.
+- [x] Large plus and minus buttons and Done toggle; a changed weight carries to the sets still to do that had the same weight.
+- Decisions: no weekly plan; you pick a routine on the day. A personal best is a set no earlier session matched for both weight and reps.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
