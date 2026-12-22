@@ -16,6 +16,15 @@ public sealed class RoutineTests
     {
         var exercise = ExerciseCatalog.Find(slug)!;
 
+        // Turning more than half a circle means a limb goes the long way round.
+        foreach (var angle in typeof(Pose).GetProperties().Where(property => property.Name is not (nameof(Pose.Lift) or nameof(Pose.TorsoLength) or nameof(Pose.ForearmLength))))
+        {
+            if (angle.GetValue(exercise.Motion.Start) is double from && angle.GetValue(exercise.Motion.End) is double to)
+            {
+                Assert.InRange(Math.Abs(to - from), 0, 180);
+            }
+        }
+
         var svg = XElement.Parse(ExerciseAnimation.Render(exercise.Motion, exercise.Name));
 
         foreach (var animation in svg.Descendants("animate"))
@@ -26,9 +35,9 @@ public sealed class RoutineTests
             Assert.Equal(17, frames.Count);
             Assert.Equal(frames[0], frames[^1]);
 
-            // Joints move at most a few units per frame. A bigger step means an angle is turning the long way round.
+            // Fast lifts and jumps move up to about 27 units per frame. A bigger step is a joint flipping over.
             Assert.All(frames.Zip(frames.Skip(1)), pair =>
-                Assert.All(pair.First.Zip(pair.Second), step => Assert.InRange(Math.Abs(step.First - step.Second), 0, 16)));
+                Assert.All(pair.First.Zip(pair.Second), step => Assert.InRange(Math.Abs(step.First - step.Second), 0, 30)));
             if (animation.Parent!.Attribute("class")!.Value != "load")
             {
                 Assert.All(frames.SelectMany(frame => frame), value => Assert.InRange(value, 0, 140));
