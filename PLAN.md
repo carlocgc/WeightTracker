@@ -94,7 +94,7 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] SVG icon for the browser tab, with a PNG for phone home screens and Unraid's container list, and an ICO fallback.
 
 ### M20 More exercises: `feature/more-exercises`
-- [x] 17 more exercises, including decline and incline presses, flies, chin-ups, face pulls and more leg and arm machines.
+- [x] 18 more exercises, including decline and incline presses, flies, chin-ups, upright rows, face pulls and more leg and arm machines.
 - Skipped: planks and carries, because sets are logged as weight and reps, not time or distance. Shrugs, because the figure's shoulders can't lift.
 
 ## How to test
