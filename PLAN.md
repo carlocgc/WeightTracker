@@ -90,6 +90,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M18 Active routines: `feature/active-routines`
 - [x] Routines can be set active or inactive. Workouts offers only active ones. Existing and new routines are active.
 
+### M19 App icon: `feature/app-icon`
+- [x] SVG icon for the browser tab, with a PNG for phone home screens and Unraid's container list, and an ICO fallback.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
