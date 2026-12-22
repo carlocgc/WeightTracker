@@ -94,6 +94,8 @@ The app applies EF Core migrations at startup. After changing the model, add one
 dotnet ef migrations add <Name> --project src/WeightTracker.Web
 ```
 
+The IIS Express profile in Visual Studio uses its own database, `App_Data/Demo/weighttracker.db`, and fills it with made-up weights and workouts on first run. Create any account to see them. To start again with fresh dates, stop the app and delete the `App_Data/Demo` folder. The other profiles don't use it. To get demo data elsewhere, set `DemoData=true`; it works only in Development and only on an empty database.
+
 ## Docker
 
 ```powershell
