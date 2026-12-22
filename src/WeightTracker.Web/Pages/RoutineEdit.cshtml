@@ -49,7 +49,7 @@
         <h1>@ViewData["Title"]</h1>
     </header>
 
-    <form method="post" class="form-grid">
+    <form method="post" class="form-grid" data-submit-once>
         <label>Name
             <input class="text-input" asp-for="Name" maxlength="@Routine.MaximumNameLength" required />
         </label>
