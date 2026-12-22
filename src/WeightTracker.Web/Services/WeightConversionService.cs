@@ -28,6 +28,22 @@ public static class WeightConversionService
         };
     }
 
+    public static string Format(decimal? valueKg, string unit) =>
+        valueKg is null ? "-" : $"{FromKilograms(valueKg.Value, unit):0.0#} {unit}";
+
+    public static string FormatSigned(decimal? valueKg, string unit)
+    {
+        if (valueKg is null)
+        {
+            return "-";
+        }
+
+        var display = valueKg.Value == 0
+            ? 0
+            : FromKilograms(Math.Abs(valueKg.Value), unit) * Math.Sign(valueKg.Value);
+        return $"{display:+0.0#;-0.0#;0.0} {unit}";
+    }
+
     private static void ValidatePositiveValue(decimal value)
     {
         if (value <= 0)

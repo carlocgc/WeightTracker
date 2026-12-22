@@ -472,29 +472,6 @@ public sealed class DashboardPageTests
     }
 
     [Fact]
-    public async Task Dashboard_RendersDataManagementSection()
-    {
-        await using var app = new DashboardTestApp();
-        await app.UpdateSettingsAsync("kg");
-        var client = app.CreateClient();
-
-        var response = await client.GetAsync("/");
-        var html = await response.Content.ReadAsStringAsync();
-
-        Assert.True(response.StatusCode == HttpStatusCode.OK, html);
-        Assert.Contains("aria-label=\"Data management\"", html);
-        Assert.Contains("href=\"/?handler=ExportCsv\"", html);
-        Assert.Contains("data-open-import", html);
-        Assert.Contains("id=\"importCsvDialog\"", html);
-        Assert.Contains("name=\"ImportFile\"", html);
-        Assert.Contains("Delete all", html);
-        Assert.Contains("id=\"deleteAllWarningDialog\"", html);
-        Assert.Contains("id=\"deleteAllConfirmDialog\"", html);
-        Assert.DoesNotContain("class=\"data-upload\"", html);
-        Assert.DoesNotContain("for=\"importFile\">Import CSV</label>", html);
-    }
-
-    [Fact]
     public async Task ExportCsv_ReturnsWeightCsvDownload()
     {
         await using var app = new DashboardTestApp();
@@ -502,7 +479,7 @@ public sealed class DashboardPageTests
         await app.AddEntryAsync(Yesterday, 82.4m);
         var client = app.CreateClient();
 
-        var response = await client.GetAsync("/?handler=ExportCsv");
+        var response = await client.GetAsync("/Backups?handler=ExportCsv");
         var csv = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -524,7 +501,7 @@ public sealed class DashboardPageTests
         var token = await GetRequestVerificationTokenAsync(client);
         using var form = CreateCsvUpload(token, "entry_date,weight_kg,note\n2026-06-25,82.400,updated\n2026-06-26,82.100,\n");
 
-        var response = await client.PostAsync("/?handler=ImportCsv", form);
+        var response = await client.PostAsync("/Backups?handler=ImportCsv", form);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var entries = await app.GetEntriesAsync();
@@ -554,7 +531,7 @@ public sealed class DashboardPageTests
         var token = await GetRequestVerificationTokenAsync(client);
         using var form = CreateCsvUpload(token, "entry_date,weight_kg,note\n2026-06-25,82.400,updated\n2026-06-26,1000.001,invalid\n");
 
-        var response = await client.PostAsync("/?handler=ImportCsv", form);
+        var response = await client.PostAsync("/Backups?handler=ImportCsv", form);
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -573,7 +550,7 @@ public sealed class DashboardPageTests
         var client = app.CreateClient();
         var token = await GetRequestVerificationTokenAsync(client);
 
-        var response = await client.PostAsync("/?handler=DeleteAllWeights", new FormUrlEncodedContent(new Dictionary<string, string>
+        var response = await client.PostAsync("/Backups?handler=DeleteAllWeights", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = token,
             ["DeleteAllConfirmation"] = "delete"
@@ -581,7 +558,7 @@ public sealed class DashboardPageTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Type DELETE", html);
+        Assert.Contains("validation-summary-errors", html);
         Assert.Single(await app.GetEntriesAsync());
     }
 
@@ -598,7 +575,7 @@ public sealed class DashboardPageTests
         });
         var token = await GetRequestVerificationTokenAsync(client);
 
-        var response = await client.PostAsync("/?handler=DeleteAllWeights", new FormUrlEncodedContent(new Dictionary<string, string>
+        var response = await client.PostAsync("/Backups?handler=DeleteAllWeights", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = token,
             ["DeleteAllConfirmation"] = "DELETE"
@@ -615,7 +592,7 @@ public sealed class DashboardPageTests
     }
 
     [Fact]
-    public async Task ImportCsv_WithLargeCsv_RedirectsToDashboard()
+    public async Task ImportCsv_WithLargeCsv_ImportsEveryRow()
     {
         await using var app = new DashboardTestApp(new DateTime(2026, 6, 28, 9, 0, 0, DateTimeKind.Utc));
         await app.UpdateSettingsAsync("kg");
@@ -623,13 +600,11 @@ public sealed class DashboardPageTests
         var token = await GetRequestVerificationTokenAsync(client);
         using var form = CreateCsvUpload(token, BuildLargeCsv());
 
-        var response = await client.PostAsync("/?handler=ImportCsv", form);
+        var response = await client.PostAsync("/Backups?handler=ImportCsv", form);
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("aria-label=\"Data management\"", html);
-        Assert.Contains("Entry count", html);
-        Assert.Contains(">791</strong>", html);
+        Assert.Contains("Imported 791 entries.", html);
     }
 
     private static async Task<string> GetRequestVerificationTokenAsync(HttpClient client)
@@ -729,7 +704,7 @@ public sealed class DashboardPageTests
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<WeightTrackerDbContext>();
-            return await db.AppSettings.AsNoTracking().SingleAsync(settings => settings.Id == AppSettings.SingletonId);
+            return await db.AppSettings.AsNoTracking().SingleAsync();
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -742,6 +717,7 @@ public sealed class DashboardPageTests
                 services.RemoveAll<IClock>();
                 services.AddDbContext<WeightTrackerDbContext>(options => options.UseSqlite(_connection));
                 services.AddSingleton<IClock>(new FixedClock(_utcNow));
+                services.SignInAsFirstUser();
             });
         }
 

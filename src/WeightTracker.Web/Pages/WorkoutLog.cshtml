@@ -1,0 +1,338 @@
+@page "{id:int}"
+@using System.Globalization
+@using WeightTracker.Web.Services
+@using WeightTracker.Web.Workouts
+@model WorkoutLogModel
+@{
+    ViewData["Title"] = Model.Workout.Name;
+    var culture = CultureInfo.InvariantCulture;
+    var indexes = Model.Workout.Sets.Select((set, index) => (set.Id, index)).ToDictionary(item => item.Id, item => item.index);
+}
+
+<partial name="_PageMessages" model="null" />
+
+<form method="post" class="page" data-workout asp-route-id="@Model.Id" autocomplete="off">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Workout", Model.Workout.Name))" />
+    </header>
+
+    @* The first submit button is what Enter triggers, so it must be the plain save. *@
+    <button type="submit" hidden>Save</button>
+
+    <details class="workout-date" data-date>
+        <summary>
+            <span>Workout date: <strong>@Model.Workout.Date.ToString("d MMM yyyy", culture)</strong></span>
+            <span class="secondary-action secondary-action--neutral action-button">Change</span>
+        </summary>
+        <p class="muted">Moves this workout to another day. To see or correct a past workout, open it from Workouts.</p>
+        <div class="workout-date-edit">
+            <input class="text-input" type="date" name="Date" aria-label="Workout date"
+                   value="@Model.Workout.Date.ToString("yyyy-MM-dd", culture)" max="@Model.Today.ToString("yyyy-MM-dd", culture)" required />
+            <button type="submit" class="primary-action" asp-page-handler="Date" asp-route-id="@Model.Id">Save date</button>
+        </div>
+    </details>
+
+    @foreach (var group in Model.Workout.Sets.GroupBy(set => set.ExerciseSlug))
+    {
+        var exercise = ExerciseCatalog.Find(group.Key);
+        var name = exercise?.Name ?? group.Key;
+        var progress = Model.Progress[group.Key];
+        var (repUnit, repStep) = exercise?.IsTimed == true ? ("sec", 5) : ("reps", 1);
+        <section class="panel" id="@group.Key" aria-label="@name">
+            <div class="section-heading">
+                <h2>@name</h2>
+                <a class="secondary-action secondary-action--neutral action-button" asp-page="/Progress" asp-route-slug="@group.Key" asp-route-workoutId="@Model.Id">Progress</a>
+            </div>
+
+            @if (progress.HasSets && Model.Cardio.TryGetValue(group.Key, out var cardio))
+            {
+                <h3 class="comparison-title">Bests</h3>
+                <dl class="comparison">
+                    @foreach (var best in cardio.Bests(Model.Unit))
+                    {
+                        <div>
+                            <dt>@best.Name, @best.Session.Date.ToString("d MMM", culture)</dt>
+                            <dd>@best.Value</dd>
+                        </div>
+                    }
+                </dl>
+                <h3 class="comparison-title">Recent sessions</h3>
+                <ul class="session-list">
+                    @foreach (var session in cardio.Sessions.Reverse().Take(WorkoutLogModel.RecentCardioCount))
+                    {
+                        <li>@session.Date.ToString("d MMM", culture): @CardioFormat.Describe(session, Model.Unit)</li>
+                    }
+                </ul>
+            }
+            else if (progress.HasSets)
+            {
+                <h3 class="comparison-title">Recent PBs</h3>
+                <dl class="comparison">
+                    @foreach (var best in progress.PersonalBests(WorkoutLogModel.PersonalBestCount))
+                    {
+                        <div>
+                            <dt>@best.Date.ToString("d MMM yyyy", culture)</dt>
+                            <dd>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit, exercise)</dd>
+                        </div>
+                    }
+                </dl>
+                <p class="muted">Heaviest: @WorkoutsModel.FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Model.Unit, exercise)</p>
+                <p class="muted">
+                    Last time, @progress.LastSession[0].Date.ToString("d MMM", culture):
+                    @string.Join(", ", progress.LastSession.Select(set => WorkoutsModel.FormatSet(set.WeightKg, set.Reps, Model.Unit, exercise)))
+                </p>
+            }
+            else
+            {
+                <p class="muted">First time logging this exercise.</p>
+            }
+
+            <ol class="set-list @(exercise?.IsCardio == true ? "set-list--cardio" : null)">
+                @foreach (var set in group)
+                {
+                    var index = indexes[set.Id];
+                    var input = Model.Sets[index];
+                    var label = $"{name} set {set.SetNumber}";
+                    <li data-set="@label">
+                        <input type="hidden" name="Sets[@index].Id" value="@set.Id" />
+                        <div class="set-heading">
+                            <strong>Set @set.SetNumber</strong>
+                            <button type="submit" formnovalidate class="icon-button" name="setId" value="@set.Id" asp-page-handler="Remove" asp-route-id="@Model.Id" aria-label="Delete @label">&times;</button>
+                        </div>
+                        <label class="done-toggle">
+                            <input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@label done" />
+                            <span aria-hidden="true">Done</span>
+                        </label>
+                        @if (exercise?.IsCardio == true)
+                        {
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="@label: one minute less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="decimal" step="any" max="@RoutineService.MaximumMinutes" min="0" name="Sets[@index].Minutes" value="@input.Minutes?.ToString("0.##", culture)" aria-label="@label minutes" />
+                                    <small aria-hidden="true">min</small>
+                                </span>
+                                <button type="button" data-step="1" aria-label="@label: one minute more">+</button>
+                            </div>
+                            @if (exercise.HasDistance)
+                            {
+                                <div class="stepper">
+                                    <button type="button" data-step="-0.5" aria-label="@label: half a @CardioFormat.DistanceUnit(Model.Unit) less">&minus;</button>
+                                    <span>
+                                        <input type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Distance" value="@input.Distance?.ToString("0.##", culture)" aria-label="@label distance" />
+                                        <small aria-hidden="true">@CardioFormat.DistanceUnit(Model.Unit)</small>
+                                    </span>
+                                    <button type="button" data-step="0.5" aria-label="@label: half a @CardioFormat.DistanceUnit(Model.Unit) more">+</button>
+                                </div>
+                            }
+                            <div class="stepper">
+                                <button type="button" data-step="-10" aria-label="@label: 10 calories less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="numeric" min="0" name="Sets[@index].Calories" value="@input.Calories" aria-label="@label calories" />
+                                    <small aria-hidden="true">cal</small>
+                                </span>
+                                <button type="button" data-step="10" aria-label="@label: 10 calories more">+</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="stepper">
+                                <button type="button" data-step="-@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@label weight" data-weight />
+                                    <small aria-hidden="true">@(exercise?.IsBodyweight == true ? "added " : null)@Model.Unit</small>
+                                </span>
+                                <button type="button" data-step="@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit more">+</button>
+                            </div>
+                            <div class="stepper">
+                                <button type="button" data-step="-@repStep" aria-label="@label: @repStep @repUnit less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="numeric" min="0" max="@(exercise?.MaximumReps ?? RoutineService.MaximumReps)" name="Sets[@index].Reps" value="@input.Reps" aria-label="@label @repUnit" />
+                                    <small aria-hidden="true">@repUnit</small>
+                                </span>
+                                <button type="button" data-step="@repStep" aria-label="@label: @repStep @repUnit more">+</button>
+                            </div>
+                        }
+                    </li>
+                }
+            </ol>
+            <div class="row-actions">
+                <button type="submit" class="secondary-action secondary-action--neutral" name="slug" value="@group.Key" asp-page-handler="Add" asp-route-id="@Model.Id">Add set</button>
+            </div>
+            @if (exercise is not null)
+            {
+                <details>
+                    <summary>How to do it</summary>
+                    @Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name))
+                    <ul class="muted">
+                        @foreach (var cue in exercise.Cues)
+                        {
+                            <li>@cue</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+    }
+
+    <section class="panel" aria-label="Add an exercise">
+        <button type="button" class="secondary-action secondary-action--neutral" data-add-exercise>Add exercise</button>
+        <button type="submit" hidden name="slug" asp-page-handler="Add" asp-route-id="@Model.Id" data-add-exercise-submit>Add</button>
+    </section>
+
+    <div class="workout-footer">
+        <span class="muted" role="status" data-save-status></span>
+        <button type="submit" class="primary-action">Finish</button>
+    </div>
+</form>
+
+<partial name="_ExercisePicker" />
+
+@section Scripts {
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
+        const form = document.querySelector('[data-workout]');
+        const dateInput = form.querySelector('[name="Date"]');
+        const status = document.querySelector('[data-save-status]');
+        const autosaveUrl = @Json.Serialize(Url.Page("/WorkoutLog", "Autosave", new { id = Model.Id }));
+        const unsaved = new Set();
+        const problems = new Map();
+        let saving = null;
+        let leaving = false;
+
+        document.querySelector('[data-add-exercise]').addEventListener('click', () => pickExercise((exercise) => {
+            const submit = document.querySelector('[data-add-exercise-submit]');
+            submit.value = exercise.slug;
+            submit.click();
+        }));
+
+        // Sends one set, so a page left open elsewhere can't undo other changes
+        // and one bad value can't hold up the rest. Resolves to an error message, or null.
+        async function send(row) {
+            const inputs = [...row.querySelectorAll('input')];
+            const invalid = inputs.find((input) => !input.checkValidity());
+            if (invalid) {
+                return invalid.validationMessage;
+            }
+
+            const data = new FormData();
+            data.set('__RequestVerificationToken', form.elements['__RequestVerificationToken'].value);
+            inputs
+                .filter((input) => input.type !== 'checkbox' || input.checked)
+                .forEach((input) => data.set(input.name.replace(/\[\d+\]/, '[0]'), input.value));
+            const response = await fetch(autosaveUrl, { method: 'POST', body: data, redirect: 'error', keepalive: true });
+            return response.ok ? null : (response.status === 400 && await response.text()) || 'Not saved. Reload the page.';
+        }
+
+        // One request at a time, so an older value can't arrive last.
+        async function drain() {
+            status.textContent = 'Saving...';
+            for (const item of unsaved) {
+                unsaved.delete(item);
+                problems.delete(item);
+                try {
+                    const problem = await send(item);
+                    if (problem) {
+                        problems.set(item, problem);
+                    }
+                } catch {
+                    unsaved.add(item);
+                    status.textContent = 'Not saved. Check your connection, or that you are still logged in.';
+                    return false;
+                }
+            }
+
+            const [problem] = problems;
+            status.textContent = problem ? `${problem[0].dataset.set}: ${problem[1]}` : 'Saved';
+            return !problem;
+        }
+
+        function save() {
+            saving ??= drain().finally(() => { saving = null; });
+            return saving;
+        }
+
+        // Sets still to do that had the same weight follow along, so a new weight is entered once.
+        function carryWeight(input) {
+            if (!input.value) {
+                return;
+            }
+
+            const previous = input.dataset.previous ?? input.defaultValue;
+            input.dataset.previous = input.value;
+            for (let row = input.closest('[data-set]').nextElementSibling; row; row = row.nextElementSibling) {
+                const weight = row.querySelector('[data-weight]');
+                if (weight.value === previous && !row.querySelector('[type="checkbox"]').checked) {
+                    weight.value = weight.dataset.previous = input.value;
+                    unsaved.add(row);
+                }
+            }
+        }
+
+        form.addEventListener('change', (event) => {
+            // The date waits for its own button: typing one passes through other valid dates.
+            if (event.target === dateInput) {
+                return;
+            }
+
+            unsaved.add(event.target.closest('[data-set]'));
+            if (event.target.matches('[data-weight]')) {
+                carryWeight(event.target);
+            }
+            save();
+        });
+        form.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-step]');
+            if (button) {
+                const input = button.parentElement.querySelector('input');
+                const value = Number(input.value) + Number(button.dataset.step);
+                const limited = Math.min(Math.max(value, 0), input.max || Infinity);
+                input.value = Math.round(limited * 100) / 100;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+        // A browser can't point out a bad date while it is folded away.
+        dateInput.addEventListener('invalid', () => { form.querySelector('[data-date]').open = true; });
+        // Tapping a number selects it, so typing replaces it.
+        form.addEventListener('focusin', (event) => event.target.type === 'number' && event.target.select());
+        window.addEventListener('online', () => unsaved.size && save());
+        window.addEventListener('pagehide', () => unsaved.forEach((item) => send(item).catch(() => {})));
+        window.addEventListener('pageshow', (event) => event.persisted && location.reload());
+
+        // Finish and Add wait for the saves, then post without the sets, which are already stored.
+        form.addEventListener('submit', async (event) => {
+            if (leaving === 'ready') {
+                leaving = true;
+                return;
+            }
+
+            event.preventDefault();
+            if (leaving) {
+                return;
+            }
+
+            const { submitter } = event;
+            const removed = submitter?.name === 'setId' ? submitter.closest('[data-set]') : null;
+            if (removed?.querySelector('[type="checkbox"]').checked && !confirm('Delete this finished set?')) {
+                return;
+            }
+
+            leaving = true;
+            // Browsers ignore requestSubmit until this event has finished, so always wait for a new task.
+            await new Promise((resolve) => setTimeout(resolve));
+            await saving;
+
+            // A set being deleted doesn't need saving, and a mistake in it mustn't block deleting it.
+            unsaved.delete(removed);
+            problems.delete(removed);
+            if ((unsaved.size || problems.size) && !await save()) {
+                leaving = false;
+                problems.keys().next().value?.scrollIntoView({ block: 'center' });
+                return;
+            }
+
+            form.querySelectorAll('[data-set] input').forEach((input) => { input.disabled = true; });
+            dateInput.disabled = dateInput.value === dateInput.defaultValue;
+            leaving = 'ready';
+            form.requestSubmit(submitter);
+        });
+    </script>
+}

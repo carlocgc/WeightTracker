@@ -1,0 +1,110 @@
+@page
+@using WeightTracker.Web.Workouts
+@model RoutinesModel
+@{
+    ViewData["Title"] = "Routines";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Workouts", "Routines"))" />
+        <a class="primary-action action-button" asp-page="/RoutineEdit">New routine</a>
+    </header>
+
+    @if (Model.Routines.Count == 0)
+    {
+        <section class="panel" aria-label="Your routines">
+            <p class="empty-state">No routines yet. Create one, or start from a template below.</p>
+        </section>
+    }
+    @foreach (var group in Model.Routines.GroupBy(routine => routine.IsActive).OrderByDescending(group => group.Key))
+    {
+        var title = group.Key ? "Active routines" : "Inactive routines";
+        <section class="panel" aria-label="@title">
+            <div class="section-heading">
+                <h2>@title</h2>
+                <span>@(group.Key ? "Shown on Workouts" : "Kept for later")</span>
+            </div>
+            <ul class="row-list routine-rows">
+                @foreach (var routine in group)
+                {
+                    <li>
+                        <div>
+                            <strong>@routine.Name</strong>
+                            @if (routine.IsPublic)
+                            {
+                                <span class="shared-note">Shared with everyone on this server</span>
+                            }
+                            <span>@string.Join(", ", routine.Exercises.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)?.Name ?? item.ExerciseSlug))</span>
+                        </div>
+                        <form method="post" class="row-actions">
+                            <button type="submit" class="secondary-action secondary-action--neutral" asp-page-handler="Active" asp-route-id="@routine.Id"
+                                    asp-route-isActive="@(group.Key ? "false" : "true")" aria-label="Set @routine.Name @(group.Key ? "inactive" : "active")">@(group.Key ? "Set inactive" : "Set active")</button>
+                            <button type="submit" class="secondary-action secondary-action--neutral" asp-page-handler="Public" asp-route-id="@routine.Id"
+                                    asp-route-isPublic="@(routine.IsPublic ? "false" : "true")" aria-label="@(routine.IsPublic ? "Stop sharing" : "Share") @routine.Name">@(routine.IsPublic ? "Stop sharing" : "Share")</button>
+                            <a class="secondary-action secondary-action--neutral action-button"
+                               asp-page="/RoutineEdit" asp-route-id="@routine.Id" aria-label="Edit @routine.Name">Edit</a>
+                            <button type="submit" class="secondary-action" asp-page-handler="Delete" asp-route-id="@routine.Id"
+                                    data-confirm="Delete this routine?" aria-label="Delete @routine.Name">Delete</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.PublicRoutines.Count > 0)
+    {
+        <section class="panel" aria-label="Shared by others">
+            <div class="section-heading">
+                <h2>Shared by others</h2>
+                <span>Adds a copy you can edit</span>
+            </div>
+            <ul class="row-list session-rows">
+                @foreach (var (routine, owner) in Model.PublicRoutines)
+                {
+                    <li>
+                        <div>
+                            <strong>@routine.Name</strong>
+                            <span>By @owner</span>
+                            <span>@string.Join(", ", routine.Exercises.Select(item => RoutinesModel.Describe(item.ExerciseSlug, item.Sets, item.Reps)))</span>
+                        </div>
+                        <form method="post" asp-page-handler="Copy" asp-route-id="@routine.Id" data-submit-once>
+                            <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use @routine.Name by @owner">Use</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="panel" aria-label="Templates">
+        <div class="section-heading">
+            <h2>Templates</h2>
+            <span>Adds a copy you can edit</span>
+        </div>
+        @foreach (var group in RoutineTemplates.All.GroupBy(template => template.Group))
+        {
+            <details class="template-group">
+                <summary>@group.Key (@group.Count())</summary>
+                <ul class="row-list session-rows">
+                    @foreach (var template in group)
+                    {
+                        <li>
+                            <div>
+                                <strong>@template.Name</strong>
+                                <span>@template.Description</span>
+                                <span>@string.Join(", ", template.Items.Select(item => RoutinesModel.Describe(item.ExerciseSlug, item.Sets, item.Reps)))</span>
+                            </div>
+                            <form method="post" asp-page-handler="Template" asp-route-slug="@template.Slug" data-submit-once>
+                                <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use the @template.Name template">Use</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+</div>

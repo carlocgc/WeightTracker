@@ -1,0 +1,155 @@
+@page "{id:int?}"
+@using WeightTracker.Web.Models
+@using WeightTracker.Web.Services
+@using WeightTracker.Web.Workouts
+@model RoutineEditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "New routine" : "Edit routine";
+}
+
+@functions {
+    private async Task RenderRowAsync(RoutineItem item)
+    {
+        var exercise = ExerciseCatalog.Find(item.ExerciseSlug);
+        <li>
+            <input type="hidden" name="Exercise" value="@item.ExerciseSlug" />
+            <div class="routine-cards__demo" aria-hidden="true" data-demo>@(exercise is null ? null : Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name)))</div>
+            <strong data-name>@(exercise?.Name ?? "Choose an exercise")</strong>
+            <button type="button" class="icon-button" data-remove aria-label="Remove">&times;</button>
+            <div class="routine-cards__actions">
+                <button type="button" class="secondary-action secondary-action--neutral" data-change-exercise>Change</button>
+                <button type="button" class="icon-button" data-move-up aria-label="Move up">&uarr;</button>
+                <button type="button" class="icon-button" data-move-down aria-label="Move down">&darr;</button>
+            </div>
+            <div class="routine-cards__numbers">
+                <div class="stepper">
+                    <button type="button" data-step="-1" aria-label="Fewer sets">&minus;</button>
+                    <span>
+                        <input type="number" inputmode="numeric" name="Sets" min="1" max="@RoutineService.MaximumSets" value="@item.Sets" required aria-label="Sets" />
+                        <small aria-hidden="true">sets</small>
+                    </span>
+                    <button type="button" data-step="1" aria-label="More sets">+</button>
+                </div>
+                <div class="stepper">
+                    <button type="button" data-step="-1" aria-label="Less">&minus;</button>
+                    <span>
+                        <input type="number" inputmode="numeric" name="Reps" min="1" max="@(exercise?.MaximumReps ?? RoutineService.MaximumReps)" value="@item.Reps" required aria-label="@(exercise?.RepsLabel ?? "Reps")" />
+                        <small aria-hidden="true" data-reps-label>@(exercise?.RepsLabel ?? "Reps")</small>
+                    </span>
+                    <button type="button" data-step="1" aria-label="More">+</button>
+                </div>
+            </div>
+        </li>
+        await Task.CompletedTask;
+    }
+}
+
+<partial name="_PageMessages" model="null" />
+
+<div class="page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Routines", (string)ViewData["Title"]!))" />
+    </header>
+
+    <form method="post" class="form-grid" data-submit-once>
+        <label>Name
+            <input class="text-input" asp-for="Name" maxlength="@Routine.MaximumNameLength" required />
+        </label>
+
+        <div class="section-heading">
+            <h2>Exercises</h2>
+        </div>
+        <ol class="routine-cards" data-rows>
+            @foreach (var item in Model.Items)
+            {
+                await RenderRowAsync(item);
+            }
+        </ol>
+        <p class="empty-state">No exercises yet. Add your first one below.</p>
+        <button type="button" class="secondary-action secondary-action--neutral" data-add-row>Add exercise</button>
+
+        <div class="workout-footer">
+            <a class="secondary-action secondary-action--neutral action-button" asp-page="/Routines">Cancel</a>
+            <button type="submit" class="primary-action">Save routine</button>
+        </div>
+    </form>
+
+    <template data-row-template>
+        @{ await RenderRowAsync(new RoutineItem(string.Empty, 3, 8)); }
+    </template>
+</div>
+
+<partial name="_ExercisePicker" />
+
+@section Scripts {
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
+        const rows = document.querySelector('[data-rows]');
+        const template = document.querySelector('[data-row-template]');
+
+        async function showDemo(row, slug) {
+            const demo = row.querySelector('[data-demo]');
+            demo.replaceChildren();
+            const animation = await loadDemo(slug);
+            // The exercise may have been changed again while this one loaded.
+            if (row.querySelector('[name="Exercise"]').value === slug) {
+                demo.innerHTML = animation;
+            }
+        }
+
+        // Swapping between reps and minutes resets the numbers, as one means nothing in the other.
+        function setExercise(row, exercise, isNew) {
+            row.querySelector('[name="Exercise"]').value = exercise.slug;
+            row.querySelector('[data-name]').textContent = exercise.name;
+            showDemo(row, exercise.slug);
+            const label = row.querySelector('[data-reps-label]');
+            if (isNew || label.textContent !== exercise.repsLabel) {
+                label.textContent = exercise.repsLabel;
+                row.querySelector('[name="Sets"]').value = exercise.sets;
+                row.querySelector('[name="Reps"]').value = exercise.reps;
+                row.querySelector('[name="Reps"]').max = exercise.maximum;
+                row.querySelector('[name="Reps"]').ariaLabel = exercise.repsLabel;
+            }
+        }
+
+        document.querySelector('[data-add-row]').addEventListener('click', () => pickExercise((exercise) => {
+            rows.append(template.content.cloneNode(true));
+            setExercise(rows.lastElementChild, exercise, true);
+            rows.lastElementChild.scrollIntoView({ block: 'center' });
+        }));
+
+        // Tapping a number selects it, so typing replaces it.
+        rows.addEventListener('focusin', (event) => event.target.type === 'number' && event.target.select());
+
+        rows.addEventListener('click', (event) => {
+            const row = event.target.closest('li');
+            const step = event.target.closest('[data-step]');
+            if (step) {
+                const stepper = step.closest('.stepper');
+                const size = stepper.querySelector('[data-reps-label]')?.textContent === 'Seconds' ? 5 : 1;
+                stepper.querySelector('input').stepUp(step.dataset.step * size);
+            } else if (event.target.closest('[data-change-exercise]')) {
+                pickExercise((exercise) => setExercise(row, exercise, false));
+            } else if (event.target.closest('[data-remove]')) {
+                row.remove();
+            } else if (event.target.closest('[data-move-up]')) {
+                row.previousElementSibling?.before(row);
+                event.target.focus();
+            } else if (event.target.closest('[data-move-down]')) {
+                row.nextElementSibling?.after(row);
+                event.target.focus();
+            }
+        });
+
+        // Warns before leaving with changes that aren't saved. A page shown again after a failed save is still unsaved.
+        const form = rows.closest('form');
+        const content = () => new URLSearchParams(new FormData(form)).toString();
+        const saved = '@HttpContext.Request.Method' === 'POST' ? null : content();
+        let saving = false;
+        form.addEventListener('submit', () => { saving = true; });
+        window.addEventListener('beforeunload', (event) => {
+            if (!saving && content() !== saved) {
+                event.preventDefault();
+            }
+        });
+    </script>
+}

@@ -1,0 +1,88 @@
+@page
+@using WeightTracker.Web.Services
+@model BackupsModel
+@{
+    ViewData["Title"] = "Backups";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Backups"))" />
+        @if (Model.IsAdmin)
+        {
+            <form method="post" asp-page-handler="Create">
+                <button type="submit" class="primary-action">Back up now</button>
+            </form>
+        }
+    </header>
+
+    <section class="panel" aria-label="Your weight data">
+        <div class="section-heading">
+            <h2>Your weight data</h2>
+            <span>Weight entries only</span>
+        </div>
+        <form method="post" enctype="multipart/form-data" asp-page-handler="ImportCsv" class="form-grid" data-submit-once>
+            <label>CSV file
+                <input class="file-input" type="file" name="ImportFile" accept=".csv,text/csv" required />
+            </label>
+            <div class="row-actions">
+                <button type="submit" class="primary-action">Import CSV</button>
+                <a class="secondary-action secondary-action--neutral action-button" asp-page-handler="ExportCsv">Export CSV</a>
+            </div>
+        </form>
+        <details class="delete-data">
+            <summary>Delete all weights</summary>
+            <form method="post" class="form-grid" asp-page-handler="DeleteAllWeights">
+                <p class="dialog-copy">This permanently deletes every weight you have recorded. Export a CSV first if you may want them back. Settings, goals and workouts stay.</p>
+                <label>Type DELETE to confirm
+                    <input class="text-input" name="DeleteAllConfirmation" type="text" autocomplete="off" pattern="DELETE" title="Type DELETE in capitals" required />
+                </label>
+                <div class="row-actions">
+                    <button type="submit" class="secondary-action">Delete all</button>
+                </div>
+            </form>
+        </details>
+    </section>
+
+    @if (Model.IsAdmin)
+    {
+        <section class="panel" aria-label="Backup files">
+            <div class="section-heading">
+                <h2>Database backups</h2>
+                <span>@Model.ScheduleDescription</span>
+            </div>
+            @if (Model.Backups.Count == 0)
+            {
+                <p class="empty-state">No backups yet.</p>
+            }
+            else
+            {
+                <ul class="row-list">
+                    @foreach (var backup in Model.Backups)
+                    {
+                        <li>
+                            <div>
+                                <strong>@backup.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</strong>
+                                <span>@BackupsModel.KindLabel(backup.Kind), @((backup.SizeBytes / 1024d).ToString("N0")) KB</span>
+                            </div>
+                            <form method="post" class="row-actions">
+                                <input type="hidden" name="name" value="@backup.Name" />
+                                <a class="secondary-action secondary-action--neutral action-button"
+                                   asp-page-handler="Download" asp-route-name="@backup.Name">Download</a>
+                                <button type="submit" class="secondary-action" asp-page-handler="Delete"
+                                        data-confirm="Delete this backup?">Delete</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <p class="dialog-copy">
+            A backup is a complete copy of the database. Backups are stored beside the live database, so download one now and
+            then to keep a copy on another device. The README explains how to restore.
+        </p>
+    }
+</div>

@@ -1,0 +1,41 @@
+@page
+@using WeightTracker.Web.Workouts
+@model ExercisesModel
+@{
+    ViewData["Title"] = "Exercises";
+}
+
+<div class="page" data-exercise-filter>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Workouts", "Exercises"))" />
+    </header>
+
+    <partial name="_ExerciseFilter" />
+
+    @foreach (var group in ExerciseCatalog.All.GroupBy(exercise => exercise.Muscle))
+    {
+        <section aria-label="@group.Key" data-filter-group>
+            <h2 class="group-heading">@group.Key</h2>
+            <div class="exercise-grid">
+                @foreach (var exercise in group)
+                {
+                    <article class="panel" id="@exercise.Slug" data-filter-item="@exercise.Name @exercise.Muscle @exercise.Equipment" data-muscle="@exercise.Muscle">
+                        @Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name))
+                        <h3>@exercise.Name</h3>
+                        <span class="muted">@exercise.Equipment</span>
+                        <ul>
+                            @foreach (var cue in exercise.Cues)
+                            {
+                                <li>@cue</li>
+                            }
+                        </ul>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/exercises.js" asp-append-version="true"></script>
+}

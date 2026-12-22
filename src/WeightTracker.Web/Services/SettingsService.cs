@@ -6,22 +6,37 @@ namespace WeightTracker.Web.Services;
 
 public sealed class SettingsService(WeightTrackerDbContext db)
 {
+    public const int MinimumHeightCm = 50;
+    public const int MaximumHeightCm = 272;
+
     private static readonly HashSet<string> ValidUnits = ["kg", "lb"];
     private static readonly HashSet<string> ValidThemes = ["dark", "light", "system"];
 
     public async Task<AppSettings> GetAsync(CancellationToken cancellationToken = default)
     {
-        var settings = await db.AppSettings.FindAsync([AppSettings.SingletonId], cancellationToken);
+        var settings = await db.AppSettings.SingleOrDefaultAsync(cancellationToken);
         if (settings is not null)
         {
             return settings;
         }
 
-        settings = new AppSettings();
+        settings = new AppSettings { UserId = db.CurrentUserId };
         db.AppSettings.Add(settings);
         await db.SaveChangesAsync(cancellationToken);
 
         return settings;
+    }
+
+    public async Task SetHeightAsync(decimal? heightCm, CancellationToken cancellationToken = default)
+    {
+        if (heightCm is < MinimumHeightCm or > MaximumHeightCm)
+        {
+            throw new ArgumentOutOfRangeException(nameof(heightCm), "Height is out of range.");
+        }
+
+        var settings = await GetAsync(cancellationToken);
+        settings.HeightCm = heightCm.HasValue ? decimal.Round(heightCm.Value, 1) : null;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<AppSettings> UpdateAsync(
@@ -54,13 +69,11 @@ public sealed class SettingsService(WeightTrackerDbContext db)
 
         _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
 
-        var settings = await db.AppSettings.SingleOrDefaultAsync(
-            item => item.Id == AppSettings.SingletonId,
-            cancellationToken);
+        var settings = await db.AppSettings.SingleOrDefaultAsync(cancellationToken);
 
         if (settings is null)
         {
-            settings = new AppSettings();
+            settings = new AppSettings { UserId = db.CurrentUserId };
             db.AppSettings.Add(settings);
         }
 

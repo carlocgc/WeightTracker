@@ -1,0 +1,93 @@
+@page
+@using System.Globalization
+@using WeightTracker.Web.Workouts
+@model WorkoutsModel
+@{
+    ViewData["Title"] = "Workouts";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Workouts"))" />
+    </header>
+
+    <section class="panel" aria-label="Start a workout">
+        <div class="section-heading">
+            <h2>Start a workout</h2>
+            <a asp-page="/Routines">Edit routines</a>
+        </div>
+        <form method="post" class="row-actions start-actions" asp-page-handler="Start" data-submit-once>
+            @foreach (var routine in Model.Routines)
+            {
+                <button type="submit" class="primary-action" name="routineId" value="@routine.Id">@routine.Name</button>
+            }
+            <button type="submit" class="secondary-action secondary-action--neutral">Empty workout</button>
+        </form>
+        @if (Model.Routines.Count == 0)
+        {
+            <p class="empty-state">No active routines. Add one, or set one active, to have its exercises filled in for you.</p>
+        }
+    </section>
+
+    @if (Model.Tracked.Count > 0)
+    {
+        <section class="panel" aria-label="Progress">
+            <div class="section-heading">
+                <h2>Progress</h2>
+            </div>
+            <ul class="exercise-cards">
+                @foreach (var item in Model.Tracked)
+                {
+                    <li>
+                        @if (ExerciseCatalog.Find(item.Slug) is { } exercise)
+                        {
+                            <div class="exercise-cards__demo" aria-hidden="true">@Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name))</div>
+                        }
+                        <div>
+                            <strong>@item.Name</strong>
+                            <span>Last week: @item.LastWeek</span>
+                            <span>Best: @item.Best</span>
+                        </div>
+                        <a class="secondary-action secondary-action--neutral action-button" asp-page="/Progress" asp-route-slug="@item.Slug" aria-label="View @item.Name progress">View</a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="panel" aria-label="Recent workouts">
+        <div class="section-heading">
+            <h2>Recent workouts</h2>
+        </div>
+        @if (Model.Recent.Count == 0)
+        {
+            <p class="empty-state">No workouts yet.</p>
+        }
+        else
+        {
+            <ul class="row-list">
+                @foreach (var workout in Model.Recent)
+                {
+                    <li id="workout-@workout.Id">
+                        <div>
+                            <strong>@workout.Name</strong>
+                            <span>@workout.Date.ToString("dddd, d MMM yyyy", CultureInfo.InvariantCulture)</span>
+                            <span>@workout.Sets.Count(set => set.IsDone) of @workout.Sets.Count sets done</span>
+                        </div>
+                        <form method="post" class="row-actions" asp-page-handler="Delete" asp-route-id="@workout.Id" asp-route-show="@(Model.Show > 0 ? Model.Show : null)"
+                              data-confirm="Delete this workout and its sets?">
+                            <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@workout.Id">Open</a>
+                            <button type="submit" class="secondary-action">Delete</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+            @if (Model.ShowNext is { } next)
+            {
+                <a class="secondary-action secondary-action--neutral action-button" asp-page="/Workouts" asp-route-show="@next" asp-fragment="workout-@Model.Recent[^1].Id">Show older</a>
+            }
+        }
+    </section>
+</div>

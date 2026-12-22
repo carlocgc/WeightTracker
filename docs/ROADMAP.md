@@ -4,24 +4,11 @@ This roadmap tracks future product and delivery work only. Completed feature beh
 
 ## Development Order
 
-### 1. Database Schema Management
+Backups, accounts, metrics and workouts are in progress; see `PLAN.md`.
 
-Decide whether production startup should continue using `EnsureCreatedAsync` or move to EF Core migrations.
+### 2. Theme Preference
 
-- Prefer migrations before relying on long-lived user data.
-- Add initial migration files if choosing migrations.
-- Make startup initialization idempotent.
-- Keep test database setup simple and isolated.
-
-### 2. Settings Page
-
-Add a settings page so users can change non-goal preferences from the UI.
-
-- Display unit: `kg` or `lb`.
-- Week start day.
-- Application time zone.
-- Theme preference.
-- Validate inputs server-side and preserve current settings on invalid submissions.
+The setting is stored, but only the dark theme is designed. Add a light theme before offering the choice.
 
 ### 3. Dashboard Accessibility
 
@@ -46,10 +33,3 @@ Add deployment notes for Unraid or other home-server targets.
 - Document volume placement for persistent SQLite data.
 - Describe safe network exposure assumptions and reverse-proxy expectations.
 - Keep Docker Hub and local Compose workflows aligned with `README.md`.
-
-### 6. Authentication
-
-Consider authentication only after the single-user local deployment path is stable.
-
-- Decide whether authentication belongs inside the app or should stay delegated to external access-controlled infrastructure.
-- Preserve the current warning against direct internet exposure until a security model exists.

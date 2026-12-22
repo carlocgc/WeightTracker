@@ -18,10 +18,7 @@
 <div class="weight-app">
     <div class="dashboard-summary">
         <header class="app-header">
-            <div>
-                <p class="eyebrow">WeightTracker</p>
-                <h1>Dashboard</h1>
-            </div>
+            <partial name="_PageTitle" model="@(("WeightTracker", "Dashboard"))" />
             <span class="app-header__date">@Model.Today.ToString("dd MMM")</span>
         </header>
 
@@ -176,17 +173,6 @@
                 <p class="insight-note">@Model.FormatRecordEmptyState()</p>
             }
         </section>
-        <section class="data-panel" aria-label="Data management">
-            <div class="section-heading">
-                <h2>Data</h2>
-                <span>Weight entries only</span>
-            </div>
-            <div class="data-actions">
-                <a class="primary-action action-button" asp-page-handler="ExportCsv">Export CSV</a>
-                <button type="button" class="primary-action action-button" data-open-import>Import CSV</button>
-                <button type="button" class="secondary-action action-button" data-open-delete-all>Delete all</button>
-            </div>
-        </section>
     </div>
 </div>
 
@@ -265,7 +251,7 @@
                     asp-page-handler="Delete"
                     data-delete-entry
                     hidden="@(initialDay is null || !initialDay.HasEntry || initialDay.IsToday)"
-                    onclick="return confirm('Delete this past entry?');">
+                    data-confirm="Delete this past entry?">
                 Delete
             </button>
         </div>
@@ -305,69 +291,10 @@
     </form>
 </dialog>
 
-<dialog id="importCsvDialog" class="import-dialog" role="dialog" aria-modal="true" aria-labelledby="importCsvDialogTitle">
-    <form method="post" enctype="multipart/form-data" asp-page-handler="ImportCsv" class="entry-dialog__form">
-        <div class="entry-dialog__header">
-            <div>
-                <p class="eyebrow">Import</p>
-                <h2 id="importCsvDialogTitle">Import CSV</h2>
-            </div>
-            <button type="button" class="icon-button" data-close-import aria-label="Close">x</button>
-        </div>
-        <label class="weight-input-label" for="importFile">CSV file</label>
-        <input id="importFile" class="file-input" type="file" name="ImportFile" accept=".csv,text/csv" />
-        <div class="entry-dialog__actions">
-            <button type="submit" class="primary-action">Import CSV</button>
-            <button type="button" class="secondary-action secondary-action--neutral" data-close-import>Cancel</button>
-        </div>
-    </form>
-</dialog>
-
-<dialog id="deleteAllWarningDialog" class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteAllWarningTitle">
-    <div class="entry-dialog__form">
-        <div class="entry-dialog__header">
-            <div>
-                <p class="eyebrow">Delete all</p>
-                <h2 id="deleteAllWarningTitle">Delete every weight entry?</h2>
-            </div>
-            <button type="button" class="icon-button" data-close-delete-all-warning aria-label="Close">x</button>
-        </div>
-        <p class="dialog-copy">This permanently deletes all recorded weights. Export a CSV first if you need a backup.</p>
-        <div class="entry-dialog__actions">
-            <button type="button" class="secondary-action" data-continue-delete-all>Continue</button>
-            <button type="button" class="secondary-action secondary-action--neutral" data-close-delete-all-warning>Cancel</button>
-        </div>
-    </div>
-</dialog>
-
-<dialog id="deleteAllConfirmDialog" class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteAllConfirmTitle">
-    <form method="post" class="entry-dialog__form" asp-page-handler="DeleteAllWeights">
-        <div class="entry-dialog__header">
-            <div>
-                <p class="eyebrow">Confirm</p>
-                <h2 id="deleteAllConfirmTitle">Type DELETE</h2>
-            </div>
-            <button type="button" class="icon-button" data-close-delete-all-confirm aria-label="Close">x</button>
-        </div>
-        <p class="dialog-copy">This action cannot be undone. Settings and goals stay unchanged.</p>
-        <label class="weight-input-label" for="deleteAllConfirmation">Confirmation</label>
-        <input id="deleteAllConfirmation"
-               class="text-input"
-               name="DeleteAllConfirmation"
-               type="text"
-               autocomplete="off"
-               data-delete-all-confirm-input />
-        <div class="entry-dialog__actions">
-            <button type="submit" class="secondary-action" data-delete-all-submit disabled>Delete all</button>
-            <button type="button" class="secondary-action secondary-action--neutral" data-close-delete-all-confirm>Cancel</button>
-        </div>
-    </form>
-</dialog>
-
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
+    <partial name="_ChartScripts" />
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         document.querySelectorAll('[data-decimal-input]').forEach((input) => {
             input.addEventListener('input', () => {
                 const separator = input.value.includes(',') ? ',' : '.';
@@ -398,11 +325,6 @@
         const selectedEntryDate = document.getElementById('selectedEntryDate');
         const deleteButton = document.querySelector('[data-delete-entry]');
         const calendarDays = Array.from(document.querySelectorAll('[data-calendar-day]'));
-        const importDialog = document.getElementById('importCsvDialog');
-        const deleteAllWarningDialog = document.getElementById('deleteAllWarningDialog');
-        const deleteAllConfirmDialog = document.getElementById('deleteAllConfirmDialog');
-        const deleteAllConfirmInput = document.querySelector('[data-delete-all-confirm-input]');
-        const deleteAllSubmit = document.querySelector('[data-delete-all-submit]');
 
         function selectCalendarDay(dayButton) {
             calendarDays.forEach((button) => {
@@ -468,69 +390,6 @@
             goalWeightInput.focus();
         }
 
-        function showDialog(dialog) {
-            if (!dialog) {
-                return;
-            }
-
-            if (dialog.showModal) {
-                dialog.showModal();
-            } else {
-                dialog.setAttribute('open', 'open');
-            }
-        }
-
-        function closeDialog(dialog) {
-            if (!dialog) {
-                return;
-            }
-
-            if (dialog.close) {
-                dialog.close();
-            } else {
-                dialog.removeAttribute('open');
-            }
-        }
-
-        document.querySelectorAll('[data-open-import]').forEach((button) => {
-            button.addEventListener('click', () => showDialog(importDialog));
-        });
-
-        document.querySelectorAll('[data-close-import]').forEach((button) => {
-            button.addEventListener('click', () => closeDialog(importDialog));
-        });
-
-        document.querySelectorAll('[data-open-delete-all]').forEach((button) => {
-            button.addEventListener('click', () => showDialog(deleteAllWarningDialog));
-        });
-
-        document.querySelectorAll('[data-close-delete-all-warning]').forEach((button) => {
-            button.addEventListener('click', () => closeDialog(deleteAllWarningDialog));
-        });
-
-        document.querySelectorAll('[data-continue-delete-all]').forEach((button) => {
-            button.addEventListener('click', () => {
-                closeDialog(deleteAllWarningDialog);
-                if (deleteAllConfirmInput) {
-                    deleteAllConfirmInput.value = '';
-                }
-                if (deleteAllSubmit) {
-                    deleteAllSubmit.disabled = true;
-                }
-                showDialog(deleteAllConfirmDialog);
-                deleteAllConfirmInput?.focus();
-            });
-        });
-
-        document.querySelectorAll('[data-close-delete-all-confirm]').forEach((button) => {
-            button.addEventListener('click', () => closeDialog(deleteAllConfirmDialog));
-        });
-
-        deleteAllConfirmInput?.addEventListener('input', () => {
-            if (deleteAllSubmit) {
-                deleteAllSubmit.disabled = deleteAllConfirmInput.value !== 'DELETE';
-            }
-        });
         if (entryDialog?.dataset.openEntryOnLoad === 'true') {
             openEntryDialog();
         }

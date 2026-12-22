@@ -2,16 +2,18 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WeightTracker.Web.Models;
 
-public sealed class AppSettings
+public sealed class AppSettings : IUserOwned
 {
-    public const int SingletonId = 1;
+    public int UserId { get; set; }
 
-    public int Id { get; set; } = SingletonId;
+    public User? User { get; set; }
 
     [StringLength(2)]
     public string DisplayUnit { get; set; } = "kg";
 
     public decimal? GoalWeightKg { get; set; }
+
+    public decimal? HeightCm { get; set; }
 
     public DayOfWeek WeekStartsOn { get; set; } = DayOfWeek.Monday;
 

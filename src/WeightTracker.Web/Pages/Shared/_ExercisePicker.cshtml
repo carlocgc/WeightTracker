@@ -1,0 +1,24 @@
+@using WeightTracker.Web.Workouts
+<dialog class="exercise-picker" aria-labelledby="exercisePickerTitle" data-exercise-picker data-exercise-filter data-demo-url="@Url.Page("/Exercises", "Demo")">
+    <div class="exercise-picker__header">
+        <div class="entry-dialog__header">
+            <h2 id="exercisePickerTitle">Choose an exercise</h2>
+            <button type="button" class="icon-button" aria-label="Close" data-picker-close>&times;</button>
+        </div>
+        <partial name="_ExerciseFilter" />
+    </div>
+    <ul>
+        @foreach (var exercise in ExerciseCatalog.All)
+        {
+            <li data-filter-item="@exercise.Name @exercise.Muscle @exercise.Equipment" data-muscle="@exercise.Muscle">
+                <button type="button" data-slug="@exercise.Slug" data-name="@exercise.Name" data-reps-label="@exercise.RepsLabel"
+                        data-sets="@exercise.DefaultSets" data-reps="@exercise.DefaultReps" data-maximum="@exercise.MaximumReps">
+                    <span class="exercise-picker__demo" aria-hidden="true" data-picker-demo></span>
+                    <strong>@exercise.Name</strong>
+                    <span>@exercise.Muscle, @exercise.Equipment.ToLowerInvariant()</span>
+                </button>
+            </li>
+        }
+    </ul>
+</dialog>
+<script src="~/js/exercises.js" asp-append-version="true"></script>

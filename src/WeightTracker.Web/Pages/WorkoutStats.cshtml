@@ -1,0 +1,162 @@
+@page "/Stats/Workouts"
+@using System.Globalization
+@using WeightTracker.Web.Workouts
+@model WorkoutStatsModel
+@{
+    ViewData["Title"] = "Workout stats";
+    var stats = Model.Stats;
+    var culture = CultureInfo.InvariantCulture;
+    var period = WorkoutStatsModel.Periods.Single(item => item.Days == Model.Days).Label;
+}
+
+@functions {
+    private async Task RenderTileAsync(string label, string value, string? note)
+    {
+        <article>
+            <span>@label</span>
+            <strong>@value</strong>
+            @if (note is not null)
+            {
+                <span>@note</span>
+            }
+        </article>
+        await Task.CompletedTask;
+    }
+}
+
+<div class="page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Stats"))" />
+    </header>
+    <partial name="_StatsTabs" model="@("Workouts")" />
+
+    @if (!stats.HasSets)
+    {
+        <p class="empty-state">No finished sets yet. Tick off a set in a workout to see your stats.</p>
+    }
+    else
+    {
+        <nav class="pill-links pill-links--small" aria-label="Period">
+            @foreach (var (days, label) in WorkoutStatsModel.Periods)
+            {
+                <a asp-page="/WorkoutStats" asp-route-days="@days" aria-current="@(days == Model.Days ? "true" : null)">@label</a>
+            }
+        </nav>
+
+        <section class="insight-grid" aria-label="Key figures for the last @period">
+            @{
+                await RenderTileAsync("Workouts", stats.Current.Workouts.ToString(culture), Model.Compare(totals => totals.Workouts, value => value.ToString("0", culture)));
+                await RenderTileAsync("Workouts a week", stats.WorkoutsPerWeek.ToString("0.0", culture), null);
+                await RenderTileAsync("Week streak", $"{stats.WeekStreak} {(stats.WeekStreak == 1 ? "week" : "weeks")}", "In a row with a workout");
+                await RenderTileAsync("Sets", stats.Current.Sets.ToString("N0", culture), Model.Compare(totals => totals.Sets, value => value.ToString("N0", culture)));
+                await RenderTileAsync("Total lifted", Model.FormatVolume(stats.Current.VolumeKg), Model.Compare(totals => totals.VolumeKg, Model.FormatVolume));
+                await RenderTileAsync("Cardio", CardioFormat.Minutes(stats.Current.CardioMinutes), Model.Compare(totals => totals.CardioMinutes, CardioFormat.Minutes));
+            }
+        </section>
+
+        <section class="panel" aria-label="Muscles trained">
+            <div class="section-heading">
+                <h2>Muscles trained</h2>
+                <span>Average sets a week, last @period</span>
+            </div>
+            <div class="muscle-map">
+                <div class="muscle-map__figures">
+                    <figure>@Html.Raw(Model.RenderFigure("Muscles on the front of the body. The lists beside it have the same figures.", MuscleFigure.Front))<figcaption>Front</figcaption></figure>
+                    <figure>@Html.Raw(Model.RenderFigure("Muscles on the back of the body. The lists beside it have the same figures.", MuscleFigure.Back))<figcaption>Back</figcaption></figure>
+                </div>
+                <div class="muscle-map__levels">
+                    @foreach (var (level, range) in new[]
+                    {
+                        (MuscleLevel.Low, $"under {WorkoutStats.MediumSetsPerWeek}"),
+                        (MuscleLevel.Medium, $"{WorkoutStats.MediumSetsPerWeek} to {WorkoutStats.GoodSetsPerWeek}"),
+                        (MuscleLevel.Good, $"{WorkoutStats.GoodSetsPerWeek} or more"),
+                    })
+                    {
+                        var muscles = stats.Muscles.Where(load => load.Level == level).ToList();
+                        <section aria-label="@WorkoutStatsModel.LevelName(level)">
+                            <h3><i class="@WorkoutStatsModel.LevelClass(level)"></i>@WorkoutStatsModel.LevelName(level) <span class="muted">@range sets</span></h3>
+                            @if (muscles.Count == 0)
+                            {
+                                <p class="muted">None</p>
+                            }
+                            <ul>
+                                @foreach (var load in muscles)
+                                {
+                                    <li><span>@load.Muscle</span><strong>@WorkoutStatsModel.FormatSets(load.SetsPerWeek)</strong></li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+            </div>
+            <p class="muted">A set counts as one for the main muscles it trains and a half for those that help. Cardio isn't included. The ranges are a rough guide for building muscle, not a rule.</p>
+        </section>
+
+        <section class="panel" aria-label="New personal bests">
+            <div class="section-heading">
+                <h2>New personal bests</h2>
+                <span>@stats.Bests.Count in the last @period</span>
+            </div>
+            @if (stats.Bests.Count == 0)
+            {
+                <p class="empty-state">None yet. Beat your weight or reps on any exercise to add one.</p>
+            }
+            else
+            {
+                <ul class="row-list session-rows">
+                    @foreach (var best in stats.Bests.Take(WorkoutStatsModel.ShownBests))
+                    {
+                        var exercise = ExerciseCatalog.Find(best.ExerciseSlug)!;
+                        <li>
+                            <div>
+                                <strong>@exercise.Name</strong>
+                                <span>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit, exercise) on @best.Date.ToString("d MMM yyyy", culture)</span>
+                            </div>
+                            <a class="secondary-action secondary-action--neutral action-button" asp-page="/Progress" asp-route-slug="@exercise.Slug" aria-label="View @exercise.Name progress">View</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="panel" aria-label="Sets each week">
+            <div class="section-heading">
+                <h2>Sets each week</h2>
+                <span>Last @stats.Weeks.Count weeks</span>
+            </div>
+            <div class="chart-frame"><canvas id="setsChart" role="img" aria-label="Strength sets each week. The table below has the same figures."></canvas></div>
+        </section>
+
+        <section class="panel" aria-label="Weight lifted each week">
+            <div class="section-heading">
+                <h2>Weight lifted each week</h2>
+                <span>Weight times reps, last @stats.Weeks.Count weeks</span>
+            </div>
+            <div class="chart-frame"><canvas id="volumeChart" role="img" aria-label="Total weight lifted each week. The table below has the same figures."></canvas></div>
+            <details>
+                <summary>Show both as a table</summary>
+                <table class="data-table">
+                    <thead><tr><th scope="col">Week from</th><th scope="col">Sets</th><th scope="col">Lifted</th></tr></thead>
+                    <tbody>
+                        @foreach (var week in stats.Weeks.Reverse())
+                        {
+                            <tr><td>@week.Start.ToString("d MMM yyyy", culture)</td><td>@week.Sets</td><td>@Model.FormatVolume(week.VolumeKg)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    @if (stats.HasSets)
+    {
+        <partial name="_ChartScripts" />
+        <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
+            const weeks = @Json.Serialize(stats.Weeks.Select(week => week.Start.ToString("d MMM", culture)));
+            createSeriesChart('setsChart', 'bar', weeks, @Json.Serialize(stats.Weeks.Select(week => week.Sets)), 'sets');
+            createSeriesChart('volumeChart', 'bar', weeks, @Json.Serialize(stats.Weeks.Select(week => decimal.Round(Model.ToUnit(week.VolumeKg)))), @Json.Serialize(Model.Unit));
+        </script>
+    }
+}

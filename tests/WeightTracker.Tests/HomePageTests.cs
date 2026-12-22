@@ -28,6 +28,7 @@ public class HomePageTests(WebApplicationFactory<Program> factory) : IClassFixtu
                 services.RemoveAll<IClock>();
                 services.AddDbContext<WeightTrackerDbContext>(options => options.UseSqlite(connection));
                 services.AddSingleton<IClock>(new FixedClock(new DateTime(2026, 6, 26, 9, 0, 0, DateTimeKind.Utc)));
+                services.SignInAsFirstUser();
             });
         });
 

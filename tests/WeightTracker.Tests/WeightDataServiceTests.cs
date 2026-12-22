@@ -218,7 +218,7 @@ public sealed class WeightDataServiceTests
         Assert.True(result.Success, string.Join("\n", result.Errors));
         Assert.Equal(2, result.DeletedCount);
         Assert.Empty(await db.WeightEntries.ToListAsync());
-        var settings = await db.AppSettings.AsNoTracking().SingleAsync(item => item.Id == AppSettings.SingletonId);
+        var settings = await db.AppSettings.AsNoTracking().SingleAsync();
         Assert.Equal("lb", settings.DisplayUnit);
         Assert.Equal(75m, settings.GoalWeightKg);
         Assert.Equal(DayOfWeek.Sunday, settings.WeekStartsOn);

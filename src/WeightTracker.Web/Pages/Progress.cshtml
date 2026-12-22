@@ -1,0 +1,167 @@
+@page "{slug}"
+@using System.Globalization
+@using WeightTracker.Web.Workouts
+@model ProgressModel
+@{
+    ViewData["Title"] = Model.Exercise.Name;
+    var culture = CultureInfo.InvariantCulture;
+    var weeks = Model.Progress.Weeks;
+    var repUnit = Model.Exercise.IsTimed ? "sec" : "reps";
+}
+
+<div class="page progress-page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Progress", Model.Exercise.Name))" />
+        @if (Model.WorkoutId is { } workoutId)
+        {
+            <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@workoutId" asp-fragment="@Model.Exercise.Slug">Back to workout</a>
+        }
+        else
+        {
+            <a class="secondary-action secondary-action--neutral action-button" asp-page="/Workouts">All workouts</a>
+        }
+    </header>
+
+    <section class="panel demonstration" aria-label="Demonstration">
+        @Html.Raw(ExerciseAnimation.Render(Model.Exercise.Motion, Model.Exercise.Name))
+        <ul class="muted">
+            @foreach (var cue in Model.Exercise.Cues)
+            {
+                <li>@cue</li>
+            }
+        </ul>
+    </section>
+
+    @if (!Model.Progress.HasSets)
+    {
+        <p class="empty-state">No finished sets yet. Tick off a set in a workout to start tracking this exercise.</p>
+    }
+    else if (Model.Cardio is { } cardio)
+    {
+        <section class="insight-grid" aria-label="Bests">
+            @foreach (var best in cardio.Bests(Model.Unit))
+            {
+                <article>
+                    <span>@best.Name</span>
+                    <strong>@best.Value</strong>
+                    <span>@best.Session.Date.ToString("d MMM yyyy", culture)</span>
+                </article>
+            }
+        </section>
+
+        <section class="panel" aria-label="Weekly minutes">
+            <div class="section-heading">
+                <h2>Minutes each week</h2>
+                <span>Weeks you trained it</span>
+            </div>
+            <div class="chart-frame"><canvas id="weeklyMinutesChart" role="img" aria-label="Weekly minutes. The table below has the same figures."></canvas></div>
+            <table class="data-table">
+                <thead><tr><th scope="col">Week of</th><th scope="col">Time</th><th scope="col">Distance</th><th scope="col">Calories</th></tr></thead>
+                <tbody>
+                    @foreach (var week in cardio.Weeks.Reverse())
+                    {
+                        <tr>
+                            <td>@week.Date.ToString("d MMM yyyy", culture)</td>
+                            <td>@CardioFormat.Minutes(week.Minutes)</td>
+                            <td>@(week.DistanceKm is { } distance ? CardioFormat.Distance(distance, Model.Unit) : "-")</td>
+                            <td>@(week.Calories?.ToString(culture) ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+    else
+    {
+        var best = Model.Progress.Best!;
+        <section class="insight-grid" aria-label="Key figures">
+            <article>
+                <span>Best set</span>
+                <strong>@WorkoutsModel.FormatSet(best.WeightKg, best.Reps, Model.Unit, Model.Exercise)</strong>
+                <span>@best.Date.ToString("d MMM yyyy", culture)</span>
+            </article>
+            @if (!Model.Exercise.IsTimed)
+            {
+                <article>
+                    <span>Estimated one-rep max</span>
+                    <strong>@Model.FormatOneRepMax(Model.Progress.BestOneRepMaxKg)</strong>
+                    <span>From sets of up to 12 reps</span>
+                </article>
+            }
+            <article>
+                <span>Last trained</span>
+                <strong>@Model.Progress.LastSession[0].Date.ToString("d MMM yyyy", culture)</strong>
+            </article>
+        </section>
+
+        <section class="panel" aria-label="Weekly max">
+            <div class="section-heading">
+                <h2>@(Model.ShowReps ? (Model.Exercise.IsTimed ? "Longest each week" : "Most reps each week") : "Heaviest set each week")</h2>
+                <span>Weeks you trained it</span>
+            </div>
+            <div class="chart-frame"><canvas id="weeklyMaxChart" role="img" aria-label="Weekly maximum. The table below has the same figures."></canvas></div>
+            <table class="data-table">
+                <thead><tr><th scope="col">Week of</th><th scope="col">@(Model.ShowReps ? "Best set" : "Heaviest set")</th>@if (!Model.Exercise.IsTimed) { <th scope="col">Estimated one-rep max</th> }</tr></thead>
+                <tbody>
+                    @foreach (var week in weeks.Reverse())
+                    {
+                        <tr>
+                            <td>@week.WeekStart.ToString("d MMM yyyy", culture)</td>
+                            <td>@WorkoutsModel.FormatSet(week.WeightKg, week.Reps, Model.Unit, Model.Exercise)</td>
+                            @if (!Model.Exercise.IsTimed)
+                            {
+                                <td>@Model.FormatOneRepMax(week.OneRepMaxKg)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+
+    @if (Model.Progress.HasSets)
+    {
+        <section class="panel" aria-label="Sessions">
+            <div class="section-heading">
+                <h2>Sessions</h2>
+                <span>Open one to correct it</span>
+            </div>
+            <ul class="row-list session-rows">
+                @foreach (var session in Model.Progress.Sessions)
+                {
+                    var date = session.First().Date.ToString("ddd, d MMM yyyy", culture);
+                    <li>
+                        <div>
+                            <strong>@date</strong>
+                            <span>@Model.DescribeSession(session)</span>
+                        </div>
+                        <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@session.Key" asp-fragment="@Model.Exercise.Slug" aria-label="Open workout from @date">Open</a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ChartScripts" />
+    @if (Model.Cardio is { } chart)
+    {
+        <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
+            createSeriesChart('weeklyMinutesChart', 'bar',
+                @Json.Serialize(chart.Weeks.Select(week => week.Date.ToString("d MMM yyyy", culture))),
+                @Json.Serialize(chart.Weeks.Select(week => week.Minutes)),
+                'min');
+        </script>
+    }
+    else
+    {
+        <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
+            createSeriesChart('weeklyMaxChart', 'line',
+                @Json.Serialize(weeks.Select(week => week.WeekStart.ToString("d MMM yyyy", culture))),
+                @Json.Serialize(weeks.Select(week => Model.ShowReps ? week.Reps : Model.ToUnit(week.WeightKg))),
+                @Json.Serialize(Model.ShowReps ? repUnit : Model.Unit),
+                { details: @Json.Serialize(weeks.Select(week => $"{week.Reps} {repUnit}")) });
+        </script>
+    }
+}

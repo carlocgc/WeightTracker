@@ -1,0 +1,34 @@
+@page
+@using WeightTracker.Web.Services
+@model SetupModel
+@{
+    ViewData["Title"] = "Set up";
+}
+
+<partial name="_PageMessages" model="null" />
+
+<div class="page page--narrow">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Create the admin account"))" />
+    </header>
+    <p class="dialog-copy">Any weights already recorded will belong to this account. You can add other users afterwards.</p>
+    <form method="post" class="form-grid">
+        @if (Model.IsCodeRequired)
+        {
+            <label>Setup code (in the app or container log)
+                <input class="text-input" asp-for="Code" autocomplete="off" autocapitalize="characters" required />
+            </label>
+        }
+        <label>User name
+            <input class="text-input" asp-for="UserName" autocomplete="username" autocapitalize="none" required autofocus />
+        </label>
+        <label>Password (at least @UserService.MinimumPasswordLength characters)
+            <input class="text-input" asp-for="Password" type="password" autocomplete="new-password"
+                   minlength="@UserService.MinimumPasswordLength" required />
+        </label>
+        <label>Repeat password
+            <input class="text-input" asp-for="ConfirmPassword" type="password" autocomplete="new-password" required />
+        </label>
+        <button type="submit" class="primary-action">Create account</button>
+    </form>
+</div>

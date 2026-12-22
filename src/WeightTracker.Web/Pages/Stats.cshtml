@@ -1,0 +1,135 @@
+@page
+@using System.Globalization
+@model StatsModel
+@{
+    ViewData["Title"] = "Stats";
+    var stats = Model.Stats;
+    var culture = CultureInfo.InvariantCulture;
+}
+
+<div class="page">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Stats"))" />
+    </header>
+    <partial name="_StatsTabs" model="@("Weight")" />
+
+    @if (stats.Months.Count == 0)
+    {
+        <p class="empty-state">Record a weight on the dashboard to see your stats.</p>
+    }
+    else
+    {
+        <section class="insight-grid" aria-label="Key figures">
+            <article>
+                <span>Pace over 4 weeks</span>
+                <strong>@(stats.PaceKgPerWeek is null ? "Need more data" : $"{Model.FormatSigned(stats.PaceKgPerWeek)} a week")</strong>
+            </article>
+            <article>
+                <span>Change in a year</span>
+                <strong>@Model.FormatSigned(stats.YearChangeKg)</strong>
+            </article>
+            <article>
+                <span>Change since first entry</span>
+                <strong>@Model.FormatSigned(stats.TotalChangeKg)</strong>
+            </article>
+            <article>
+                <span>Current streak</span>
+                <strong>@stats.CurrentStreakDays @(stats.CurrentStreakDays == 1 ? "day" : "days")</strong>
+                <span>Longest: @stats.LongestStreakDays</span>
+            </article>
+            <article>
+                <span>Logged recently</span>
+                <strong>@stats.LoggedDays of the last @stats.LoggableDays days</strong>
+            </article>
+            <article>
+                <span>BMI</span>
+                @if (stats.Bmi is null)
+                {
+                    <a asp-page="/Settings">Add your height</a>
+                }
+                else
+                {
+                    <strong>@stats.Bmi.Value.ToString("0.0", culture)</strong>
+                }
+            </article>
+        </section>
+
+        <section class="panel" aria-label="Monthly average">
+            <div class="section-heading">
+                <h2>Monthly average</h2>
+                <span>All entries</span>
+            </div>
+            <div class="chart-frame"><canvas id="monthlyChart" role="img" aria-label="Average weight per month. The table below has the same figures."></canvas></div>
+            <details>
+                <summary>Show as a table</summary>
+                <table class="data-table">
+                    <thead><tr><th scope="col">Month</th><th scope="col">Average</th><th scope="col">Low</th><th scope="col">High</th><th scope="col">Entries</th></tr></thead>
+                    <tbody>
+                        @foreach (var month in stats.Months.Reverse())
+                        {
+                            <tr>
+                                <td>@month.Month.ToString("MMM yyyy", culture)</td>
+                                <td>@Model.Format(month.AverageKg)</td>
+                                <td>@Model.Format(month.LowKg)</td>
+                                <td>@Model.Format(month.HighKg)</td>
+                                <td>@month.EntryCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        </section>
+
+        <section class="panel" aria-label="Pace">
+            <div class="section-heading">
+                <h2>Pace</h2>
+                <span>Change per week, measured over 4 weeks</span>
+            </div>
+            @if (stats.Pace.Count < 2)
+            {
+                <p class="empty-state">This needs a few weeks of regular entries.</p>
+            }
+            else
+            {
+                <div class="chart-frame"><canvas id="paceChart" role="img" aria-label="Weekly pace over the last year. Latest: @Model.FormatSigned(stats.Pace[^1].KgPerWeek) a week."></canvas></div>
+            }
+        </section>
+
+        <section class="panel" aria-label="Day of the week">
+            <div class="section-heading">
+                <h2>Day of the week</h2>
+                <span>Compared with the week around it</span>
+            </div>
+            @if (stats.Weekdays.Count == 0)
+            {
+                <p class="empty-state">This needs about three weeks of daily entries.</p>
+            }
+            else
+            {
+                <div class="chart-frame"><canvas id="weekdayChart" role="img" aria-label="@string.Join(", ", stats.Weekdays.Select(day => $"{day.Day} {Model.FormatSigned(day.DeviationKg)}"))"></canvas></div>
+            }
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ChartScripts" />
+    <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
+        const unit = @Json.Serialize(Model.Unit);
+        createSeriesChart('monthlyChart', 'line',
+            @Json.Serialize(stats.Months.Select(month => month.Month.ToString("MMM yyyy", culture))),
+            @Json.Serialize(stats.Months.Select(month => Model.ToUnit(month.AverageKg))),
+            unit,
+            { details: @Json.Serialize(stats.Months.Select(month => $"{Model.Format(month.LowKg)} to {Model.Format(month.HighKg)}")) });
+        createSeriesChart('paceChart', 'line',
+            @Json.Serialize(stats.Pace.Select(point => point.Date.ToString("d MMM yyyy", culture))),
+            @Json.Serialize(stats.Pace.Select(point => Model.ToUnit(point.KgPerWeek))),
+            unit,
+            { signed: true });
+        createSeriesChart('weekdayChart', 'bar',
+            @Json.Serialize(stats.Weekdays.Select(day => day.Day.ToString()[..3])),
+            @Json.Serialize(stats.Weekdays.Select(day => Model.ToUnit(day.DeviationKg))),
+            unit,
+            { signed: true });
+    </script>
+}

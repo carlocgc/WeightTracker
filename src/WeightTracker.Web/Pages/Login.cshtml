@@ -1,0 +1,23 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<partial name="_PageMessages" model="null" />
+
+<div class="page page--narrow">
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Log in"))" />
+    </header>
+    <form method="post" class="form-grid">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label>User name
+            <input class="text-input" asp-for="UserName" autocomplete="username" autocapitalize="none" required autofocus />
+        </label>
+        <label>Password
+            <input class="text-input" asp-for="Password" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="primary-action">Log in</button>
+    </form>
+</div>

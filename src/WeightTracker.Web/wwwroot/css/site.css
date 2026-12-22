@@ -18,6 +18,11 @@
   box-sizing: border-box;
 }
 
+/* Bootstrap animates jumps within a page, which is slow in long lists. */
+:root {
+  scroll-behavior: auto;
+}
+
 html {
   min-height: 100%;
   font-size: 16px;
@@ -117,7 +122,34 @@ input:focus-visible {
   gap: 12px;
 }
 
-.app-header h1,
+.app-header {
+  flex-wrap: wrap;
+}
+
+.page-title {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.page-title img {
+  flex: none;
+}
+
+.page-title h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.app-header .primary-action {
+  width: auto;
+}
+
 .section-heading h2,
 .entry-dialog h2 {
   margin: 0;
@@ -150,7 +182,6 @@ input:focus-visible {
 .weekly-change-panel,
 .history-panel,
 .insights-panel,
-.data-panel,
 .metric-strip article,
 .insight-grid article {
   border: 1px solid var(--line);
@@ -417,8 +448,7 @@ input:focus-visible {
 .trend-panel,
 .weekly-change-panel,
 .history-panel,
-.insights-panel,
-.data-panel {
+.insights-panel {
   padding: 14px;
 }
 
@@ -498,9 +528,7 @@ input:focus-visible {
 }
 
 .entry-dialog,
-.goal-dialog,
-.import-dialog,
-.delete-dialog {
+.goal-dialog {
   width: calc(100% - 24px);
   max-width: 390px;
   max-height: calc(100vh - 24px);
@@ -513,9 +541,7 @@ input:focus-visible {
 }
 
 .entry-dialog::backdrop,
-.goal-dialog::backdrop,
-.import-dialog::backdrop,
-.delete-dialog::backdrop {
+.goal-dialog::backdrop {
   background: rgba(0, 0, 0, 0.68);
 }
 
@@ -631,14 +657,12 @@ input:focus-visible {
   color: var(--danger);
 }
 
-.data-actions,
-.data-upload {
-  display: grid;
-  gap: 10px;
+.delete-data {
+  margin-top: 16px;
 }
 
-.data-actions {
-  margin-top: 12px;
+.delete-data form {
+  margin-top: 10px;
 }
 
 .file-input,
@@ -663,11 +687,900 @@ button:disabled {
   opacity: 0.5;
 }
 
+.app-nav {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 12px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.app-nav form {
+  margin-left: auto;
+}
+
+.app-nav button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app-nav a,
+.app-nav button {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav a:hover,
+.app-nav button:hover {
+  color: var(--text);
+}
+
+.app-nav a[aria-current="page"] {
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+
+.page {
+  width: 100%;
+  max-width: 430px;
+  margin-inline: auto;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.35);
+}
+
+.panel {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.page a:not(.action-button) {
+  color: var(--accent);
+}
+
+.page--narrow {
+  max-width: 430px;
+}
+
+.form-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.panel .form-grid {
+  margin-top: 12px;
+}
+
+.form-grid label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.form-grid .check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-grid .primary-action {
+  justify-self: start;
+}
+
+.chart-frame {
+  position: relative;
+  height: 240px;
+  margin-top: 10px;
+}
+
+.data-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table th {
+  color: var(--muted);
+}
+
+details summary {
+  margin-top: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.template-group summary {
+  margin-top: 0;
+  padding: 14px 0;
+  font-weight: 700;
+}
+
+.page .metric-strip,
+.page .insight-grid {
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.group-heading {
+  margin: 28px 0 14px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.exercise-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.exercise-grid h3 {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+}
+
+.exercise-grid ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.exercise-animation {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin-inline: auto;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.exercise-animation .limb {
+  stroke: #9aa6b8;
+  stroke-width: 6;
+}
+
+.exercise-animation .limb--arm {
+  stroke: var(--text);
+  stroke-width: 5;
+}
+
+.exercise-animation .limb--far {
+  stroke: var(--quiet);
+}
+
+.exercise-animation .head {
+  fill: #9aa6b8;
+}
+
+.exercise-animation .load {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.exercise-animation .prop {
+  stroke: #465061;
+  stroke-width: 3;
+}
+
+/* Skips drawing the animations that are off screen. */
+.exercise-grid article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.exercise-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-cards li {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(56px, 16vw, 72px) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.exercise-cards li:hover {
+  border-color: var(--accent);
+}
+
+.exercise-cards li > :nth-last-child(2) {
+  grid-column: 2;
+  display: grid;
+  min-width: 0;
+}
+
+.exercise-cards__demo {
+  grid-column: 1;
+}
+
+.exercise-cards span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* Makes the whole card open the exercise. */
+.exercise-cards a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.exercise-filter {
+  display: grid;
+  gap: 10px;
+}
+
+.exercise-filter p {
+  margin: 0;
+}
+
+.exercise-filter p:empty {
+  display: none;
+}
+
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-chips button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.filter-chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #06110f;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .filter-chips {
+    flex-wrap: wrap;
+  }
+}
+
+.pill-links {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #0d121b;
+}
+
+.page .pill-links a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page .pill-links--small a {
+  min-height: 40px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.page .pill-links a[aria-current] {
+  background: var(--accent);
+  color: #06110f;
+}
+
+.muscle-map {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0;
+}
+
+.muscle-map__figures {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.muscle-map figure {
+  flex: 0 1 220px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.muscle-figure {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  stroke: var(--surface-raised);
+}
+
+.muscle-figure .body {
+  fill: #2a3447;
+  stroke: none;
+}
+
+.level-low {
+  fill: #f0506e;
+  background: #f0506e;
+}
+
+.level-medium {
+  fill: var(--amber);
+  background: var(--amber);
+}
+
+.level-good {
+  fill: #3ccf7e;
+  background: #3ccf7e;
+}
+
+.muscle-map h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.muscle-map h3 i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.muscle-map__levels {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.muscle-map ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.muscle-map li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+@media (min-width: 900px) {
+  .muscle-map {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 32px;
+  }
+}
+
+.exercise-picker {
+  width: calc(100% - 24px);
+  max-width: 520px;
+  height: calc(100dvh - 24px);
+  max-height: 760px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.exercise-picker::backdrop {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.exercise-picker__header {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.exercise-picker ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-picker li button {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-content: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 88px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.exercise-picker li button:hover,
+.exercise-picker li button:focus-visible {
+  background: var(--surface-soft);
+}
+
+.exercise-picker li span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.exercise-picker .exercise-picker__demo {
+  grid-row: 1 / 3;
+  height: 72px;
+}
+
+.exercise-picker li strong {
+  align-self: end;
+}
+
+.routine-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.routine-cards:has(li) + .empty-state {
+  display: none;
+}
+
+.routine-cards li {
+  display: grid;
+  grid-template: "demo name remove" auto "demo actions actions" auto "numbers numbers numbers" auto / 72px 1fr auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.routine-cards__demo {
+  grid-area: demo;
+  min-height: 72px;
+}
+
+.routine-cards strong {
+  grid-area: name;
+}
+
+.routine-cards .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.routine-cards [data-remove] {
+  grid-area: remove;
+  color: var(--muted);
+  font-size: 1.3rem;
+}
+
+.routine-cards__actions {
+  grid-area: actions;
+  display: flex;
+  gap: 8px;
+}
+
+.routine-cards__actions .secondary-action {
+  min-height: 44px;
+}
+
+.routine-cards li:first-child [data-move-up],
+.routine-cards li:last-child [data-move-down] {
+  opacity: 0.35;
+}
+
+.routine-cards__numbers {
+  grid-area: numbers;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.routine-cards small {
+  text-transform: lowercase;
+}
+
+@media (min-width: 900px) {
+  .routine-cards li {
+    grid-template: "demo name numbers actions remove" auto / 72px 1fr 340px auto auto;
+  }
+}
+
+.start-actions {
+  margin-top: 12px;
+}
+
+.workout-date summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.workout-date summary::-webkit-details-marker {
+  display: none;
+}
+
+.workout-date-edit {
+  display: flex;
+  gap: 8px;
+}
+
+.workout-date-edit .primary-action {
+  width: auto;
+}
+
+.workout-date-edit input {
+  flex: 1;
+  min-width: 0;
+  color-scheme: dark;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.comparison dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.comparison dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.comparison-title {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.comparison-title + .comparison {
+  margin-top: 4px;
+}
+
+.set-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-list li {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Minutes and distance can both need five characters. */
+.set-list--cardio li {
+  grid-template-columns: 1fr 1fr;
+}
+
+.set-list--cardio .stepper:nth-of-type(4) {
+  grid-column: 1 / -1;
+}
+
+.session-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.row-list.session-rows li {
+  flex-wrap: nowrap;
+}
+
+.set-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-heading .icon-button {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  font-size: 1.3rem;
+}
+
+.stepper {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d121b;
+  overflow: hidden;
+}
+
+.stepper button {
+  flex: 0 0 48px;
+  height: 56px;
+  border: 0;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 1.6rem;
+  line-height: 1;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.stepper button:active {
+  background: var(--accent);
+  color: #06110f;
+}
+
+.stepper button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.stepper span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+.stepper input {
+  width: 100%;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  appearance: textfield;
+}
+
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.stepper small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.done-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border: 1px solid var(--amber);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  color: var(--amber);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.done-toggle input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+
+.done-toggle:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+
+.set-list li:not(:has(input:checked)) .set-heading strong {
+  color: var(--amber);
+}
+
+[data-workout] .primary-action,
+[data-workout] .secondary-action,
+[data-workout] select {
+  min-height: 48px;
+}
+
+@media (min-width: 768px) {
+  .set-list li {
+    grid-template-columns: 100px 1fr 1fr 130px;
+  }
+
+  .set-list--cardio li {
+    grid-template-columns: 100px repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .set-list--cardio .stepper:nth-of-type(4) {
+    grid-column: auto;
+  }
+
+  .set-list .done-toggle {
+    order: 1;
+  }
+}
+
+.workout-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  background: var(--surface);
+}
+
+.workout-footer .primary-action {
+  width: auto;
+}
+
+.row-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Buttons always go under the text on phones and beside it on wider screens, however long the text is. */
+.routine-rows li {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.routine-rows .row-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.routine-rows .row-actions > * {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .routine-rows li {
+    flex-flow: row nowrap;
+    align-items: center;
+  }
+
+  .routine-rows .row-actions {
+    display: flex;
+    flex: none;
+  }
+}
+
+.row-list li > div > span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.row-list li > div > .shared-note {
+  color: var(--accent);
+}
+
+.row-actions .text-input {
+  width: 200px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (min-width: 768px) {
   .app-shell {
     padding: 32px 24px;
   }
 
+  .app-nav,
+  .page:not(.page--narrow),
   .validation-summary,
   .status-message,
   .weight-app {
@@ -693,10 +1606,6 @@ button:disabled {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .data-actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .primary-action {
     width: auto;
   }
@@ -708,6 +1617,8 @@ button:disabled {
     padding: 36px 28px;
   }
 
+  .app-nav,
+  .page:not(.page--narrow),
   .validation-summary,
   .status-message,
   .weight-app {
@@ -736,7 +1647,7 @@ button:disabled {
 
   .dashboard-supporting {
     grid-column: 1 / -1;
-    grid-template-columns: minmax(260px, 0.85fr) minmax(260px, 0.85fr) minmax(0, 1.35fr) minmax(220px, 0.65fr);
+    grid-template-columns: minmax(260px, 0.85fr) minmax(260px, 0.85fr) minmax(0, 1.35fr);
     align-items: start;
   }
 
@@ -752,13 +1663,11 @@ button:disabled {
   .metric-strip {
     grid-template-columns: 1fr;
   }
-
-  .data-actions {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (min-width: 1280px) {
+  .app-nav,
+  .page:not(.page--narrow),
   .validation-summary,
   .status-message,
   .weight-app {
@@ -788,5 +1697,145 @@ button:disabled {
 
   .primary-action {
     width: 100%;
+  }
+}
+
+/* The demonstration takes a third, with the key figures filling the rest of its row. */
+@media (min-width: 900px) {
+  .progress-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .progress-page > * {
+    grid-column: 1 / -1;
+  }
+
+  .progress-page > .demonstration {
+    grid-column: 1;
+  }
+
+  .progress-page > .insight-grid,
+  .progress-page > .empty-state {
+    grid-column: 2;
+  }
+
+  .progress-page > .insight-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .progress-page > .insight-grid article {
+    align-content: center;
+    padding: 12px 20px;
+  }
+
+  .progress-page > .insight-grid span {
+    font-size: 0.85rem;
+  }
+
+  .progress-page > .insight-grid strong {
+    margin-bottom: 5px;
+    font-size: 1.6rem;
+  }
+
+  .progress-page > .insight-grid article:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The nine items need about 800px side by side, so anything narrower gets the bottom bar. */
+@media (min-width: 900px) {
+  .app-nav svg,
+  .nav-more {
+    display: none;
+  }
+
+  /* The menu is a popover on phones. Here its items are simply part of the bar. */
+  .nav-menu {
+    display: contents;
+  }
+}
+
+@media (max-width: 899.98px) {
+  :root {
+    --bottom-bar: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .app-shell:has(.app-nav) {
+    padding-bottom: calc(var(--bottom-bar) + 12px);
+  }
+
+  .app-nav {
+    position: fixed;
+    z-index: 10;
+    inset: auto 0 0;
+    max-width: none;
+    height: var(--bottom-bar);
+    margin: 0;
+    padding: 0 4px env(safe-area-inset-bottom);
+    gap: 0;
+    overflow: visible;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .app-nav > a,
+  .app-nav > .nav-more {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    touch-action: manipulation;
+  }
+
+  .app-nav a[aria-current="page"],
+  .app-nav .is-current {
+    background: none;
+    color: var(--accent);
+  }
+
+  .app-nav svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .nav-more svg {
+    stroke-width: 4;
+  }
+
+  .nav-menu {
+    inset: auto 8px calc(var(--bottom-bar) + 8px) auto;
+    width: 220px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-raised);
+    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.6);
+  }
+
+  .nav-menu a,
+  .nav-menu button {
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+  }
+
+  .workout-footer {
+    bottom: var(--bottom-bar);
   }
 }

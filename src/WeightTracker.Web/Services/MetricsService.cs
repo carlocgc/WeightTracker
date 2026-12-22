@@ -422,7 +422,7 @@ public sealed class MetricsService
         return records;
     }
 
-    private static DateOnly StartOfWeek(DateOnly date, DayOfWeek weekStartsOn)
+    public static DateOnly StartOfWeek(DateOnly date, DayOfWeek weekStartsOn)
     {
         var diff = (7 + date.DayOfWeek - weekStartsOn) % 7;
         return date.AddDays(-diff);

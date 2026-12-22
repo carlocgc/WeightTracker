@@ -1,0 +1,12 @@
+@using WeightTracker.Web.Workouts
+<div class="exercise-filter">
+    <input class="text-input" type="search" placeholder="Search name, muscle or equipment" aria-label="Search exercises" autocomplete="off" data-filter-search />
+    <div class="filter-chips" role="group" aria-label="Muscle group">
+        <button type="button" aria-pressed="true" data-filter-muscle="">All</button>
+        @foreach (var muscle in ExerciseCatalog.All.Select(exercise => exercise.Muscle).Distinct())
+        {
+            <button type="button" aria-pressed="false" data-filter-muscle="@muscle">@muscle</button>
+        }
+    </div>
+    <p class="muted" role="status" data-filter-empty></p>
+</div>

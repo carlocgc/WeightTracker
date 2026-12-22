@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using WeightTracker.Web.Models;
@@ -21,7 +20,6 @@ public sealed record DashboardCalendarDay(
 public sealed class IndexModel(
     SettingsService settingsService,
     WeightEntryService entryService,
-    WeightDataService weightDataService,
     MetricsService metricsService,
     ILocalDateProvider localDateProvider) : PageModel
 {
@@ -36,12 +34,6 @@ public sealed class IndexModel(
 
     [BindProperty]
     public decimal? GoalWeight { get; set; }
-
-    [BindProperty]
-    public IFormFile? ImportFile { get; set; }
-
-    [BindProperty]
-    public string? DeleteAllConfirmation { get; set; }
 
     [TempData]
     public string? StatusMessage { get; set; }
@@ -177,60 +169,6 @@ public sealed class IndexModel(
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnGetExportCsvAsync(CancellationToken cancellationToken)
-    {
-        var today = await localDateProvider.GetTodayAsync(cancellationToken);
-        var csv = await weightDataService.ExportCsvAsync(cancellationToken);
-        var fileName = $"weighttracker-weights-{today:yyyyMMdd}.csv";
-
-        return File(Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", fileName);
-    }
-
-    public async Task<IActionResult> OnPostImportCsvAsync(CancellationToken cancellationToken)
-    {
-        if (ImportFile is null || ImportFile.Length == 0)
-        {
-            ModelState.AddModelError(string.Empty, "Choose a CSV file to import.");
-            await LoadAsync(cancellationToken);
-            return Page();
-        }
-
-        using var reader = new StreamReader(ImportFile.OpenReadStream(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var csv = await reader.ReadToEndAsync(cancellationToken);
-        var result = await weightDataService.ImportCsvAsync(csv, cancellationToken);
-        if (!result.Success)
-        {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error);
-            }
-
-            await LoadAsync(cancellationToken);
-            return Page();
-        }
-
-        StatusMessage = $"Imported {result.InsertedCount + result.UpdatedCount} entries.";
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostDeleteAllWeightsAsync(CancellationToken cancellationToken)
-    {
-        var result = await weightDataService.DeleteAllWeightsAsync(DeleteAllConfirmation, cancellationToken);
-        if (!result.Success)
-        {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error);
-            }
-
-            await LoadAsync(cancellationToken);
-            return Page();
-        }
-
-        StatusMessage = $"Deleted {result.DeletedCount} entries.";
-        return RedirectToPage();
-    }
-
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         var settings = await settingsService.GetAsync(cancellationToken);
@@ -302,22 +240,12 @@ public sealed class IndexModel(
 
     public string FormatWeight(decimal? valueKg)
     {
-        return valueKg is null
-            ? "-"
-            : $"{WeightConversionService.FromKilograms(valueKg.Value, DisplayUnit):0.0#} {DisplayUnit}";
+        return WeightConversionService.Format(valueKg, DisplayUnit);
     }
 
     public string FormatSignedWeight(decimal? valueKg)
     {
-        if (valueKg is null)
-        {
-            return "-";
-        }
-
-        var display = valueKg.Value == 0
-            ? 0
-            : WeightConversionService.FromKilograms(Math.Abs(valueKg.Value), DisplayUnit) * Math.Sign(valueKg.Value);
-        return $"{display:+0.0#;-0.0#;0.0} {DisplayUnit}";
+        return WeightConversionService.FormatSigned(valueKg, DisplayUnit);
     }
 
     public string DirectionStatusClass(DirectionalStatus status)
