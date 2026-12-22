@@ -39,6 +39,25 @@ document.querySelectorAll('[data-exercise-filter]').forEach((root) => {
   });
 });
 
+/** Returns an exercise's animation, or nothing if it can't be loaded. */
+async function loadDemo(slug) {
+  const url = document.querySelector('[data-exercise-picker]').dataset.demoUrl;
+  try {
+    const response = await fetch(`${url}&slug=${slug}`);
+    // Signed out, this would be the login page.
+    return response.ok && !response.redirected ? await response.text() : '';
+  } catch {
+    return '';
+  }
+}
+
+// Loads each animation in the picker when it scrolls into view, as there are too many to load at once.
+const demoObserver = new IntersectionObserver((entries) => entries.filter((entry) => entry.isIntersecting).forEach(async ({ target }) => {
+  demoObserver.unobserve(target);
+  target.innerHTML = await loadDemo(target.closest('[data-slug]').dataset.slug);
+}), { root: document.querySelector('[data-exercise-picker]') });
+document.querySelectorAll('[data-picker-demo]').forEach((demo) => demoObserver.observe(demo));
+
 /** Opens the picker and calls onPick with the chosen exercise's data attributes. */
 function pickExercise(onPick) {
   const picker = document.querySelector('[data-exercise-picker]');

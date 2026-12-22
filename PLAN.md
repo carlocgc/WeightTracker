@@ -138,6 +138,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M29 Routine editor: `feature/routine-editor`
 - [x] Each exercise is a card with its animation and the same large plus and minus buttons as the workout log. Save stays in view.
 
+### M30 Demonstrations in the picker: `feature/picker-demonstrations`
+- [x] The exercise picker shows each animation, replacing a link that left the routine editor. Leaving with unsaved changes warns first.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

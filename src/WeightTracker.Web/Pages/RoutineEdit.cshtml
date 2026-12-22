@@ -59,7 +59,6 @@
 
         <div class="section-heading">
             <h2>Exercises</h2>
-            <a asp-page="/Exercises" target="_blank">See demonstrations</a>
         </div>
         <ol class="routine-cards" data-rows>
             @foreach (var item in Model.Items)
@@ -91,10 +90,10 @@
         async function showDemo(row, slug) {
             const demo = row.querySelector('[data-demo]');
             demo.replaceChildren();
-            const response = await fetch(`@Url.Page("/Exercises", "Demo")&slug=${slug}`).catch(() => null);
+            const animation = await loadDemo(slug);
             // The exercise may have been changed again while this one loaded.
-            if (response?.ok && row.querySelector('[name="Exercise"]').value === slug) {
-                demo.innerHTML = await response.text();
+            if (row.querySelector('[name="Exercise"]').value === slug) {
+                demo.innerHTML = animation;
             }
         }
 
@@ -139,6 +138,18 @@
             } else if (event.target.closest('[data-move-down]')) {
                 row.nextElementSibling?.after(row);
                 event.target.focus();
+            }
+        });
+
+        // Warns before leaving with changes that aren't saved. A page shown again after a failed save is still unsaved.
+        const form = rows.closest('form');
+        const content = () => new URLSearchParams(new FormData(form)).toString();
+        const saved = '@HttpContext.Request.Method' === 'POST' ? null : content();
+        let saving = false;
+        form.addEventListener('submit', () => { saving = true; });
+        window.addEventListener('beforeunload', (event) => {
+            if (!saving && content() !== saved) {
+                event.preventDefault();
             }
         });
     </script>
