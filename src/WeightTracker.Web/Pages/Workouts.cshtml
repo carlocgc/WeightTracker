@@ -67,13 +67,13 @@
             <ul class="row-list">
                 @foreach (var workout in Model.Recent)
                 {
-                    <li>
+                    <li id="workout-@workout.Id">
                         <div>
                             <strong>@workout.Name</strong>
                             <span>@workout.Date.ToString("dddd, d MMM yyyy", CultureInfo.InvariantCulture)</span>
                             <span>@workout.Sets.Count(set => set.IsDone) of @workout.Sets.Count sets done</span>
                         </div>
-                        <form method="post" class="row-actions" asp-page-handler="Delete" asp-route-id="@workout.Id"
+                        <form method="post" class="row-actions" asp-page-handler="Delete" asp-route-id="@workout.Id" asp-route-show="@(Model.Show > 0 ? Model.Show : null)"
                               onsubmit="return confirm('Delete this workout and its sets?');">
                             <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@workout.Id">Open</a>
                             <button type="submit" class="secondary-action">Delete</button>
@@ -81,6 +81,10 @@
                     </li>
                 }
             </ul>
+            @if (Model.ShowNext is { } next)
+            {
+                <a class="secondary-action secondary-action--neutral action-button" asp-page="/Workouts" asp-route-show="@next" asp-fragment="workout-@Model.Recent[^1].Id">Show older</a>
+            }
         }
     </section>
 </div>

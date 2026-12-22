@@ -35,6 +35,9 @@ public sealed class ExerciseProgress(IEnumerable<PerformedSet> sets, DayOfWeek w
     public IReadOnlyList<PerformedSet> LastSession =>
         HasSets ? _sets.Where(set => set.WorkoutId == _sets[^1].WorkoutId).ToList() : [];
 
+    /// <summary>The sets of each workout, newest workout first.</summary>
+    public IEnumerable<IGrouping<int, PerformedSet>> Sessions => _sets.GroupBy(set => set.WorkoutId).Reverse();
+
     /// <summary>
     /// The latest sessions that set a record, newest first, each shown by its heaviest record set.
     /// A record is a set that no earlier session matched for both weight and reps.

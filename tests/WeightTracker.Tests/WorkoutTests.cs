@@ -205,6 +205,21 @@ public sealed class WorkoutTests : IDisposable
     }
 
     [Fact]
+    public void Sessions_AreNewestFirstByDateNotByWhenTheyWereEntered()
+    {
+        var progress = new ExerciseProgress(
+            [
+                new(1, Today, "deadlift", 1, 100m, 5),
+                new(2, Today.AddDays(-7), "deadlift", 2, 95m, 5),
+                new(2, Today.AddDays(-7), "deadlift", 1, 90m, 5),
+            ],
+            DayOfWeek.Monday);
+
+        Assert.Equal([1, 2], progress.Sessions.Select(session => session.Key));
+        Assert.Equal([90m, 95m], progress.Sessions.Last().Select(set => set.WeightKg));
+    }
+
+    [Fact]
     public async Task RemoveSet_RenumbersThatExerciseOnly()
     {
         using var db = _fixture.CreateDbContext();
