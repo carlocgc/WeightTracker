@@ -940,7 +940,7 @@ details summary {
   grid-template-columns: 1fr 1fr;
 }
 
-.set-list--cardio .stepper:nth-of-type(3) {
+.set-list--cardio .stepper:nth-of-type(4) {
   grid-column: 1 / -1;
 }
 
@@ -1068,7 +1068,7 @@ details summary {
     grid-template-columns: 100px repeat(auto-fit, minmax(150px, 1fr));
   }
 
-  .set-list--cardio .stepper:nth-of-type(3) {
+  .set-list--cardio .stepper:nth-of-type(4) {
     grid-column: auto;
   }
 
