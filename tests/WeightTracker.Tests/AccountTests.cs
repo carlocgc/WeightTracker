@@ -25,7 +25,7 @@ public sealed class AccountTests
     [InlineData("/Settings")]
     [InlineData("/Users")]
     [InlineData("/Backups")]
-    [InlineData("/?handler=ExportCsv")]
+    [InlineData("/Backups?handler=ExportCsv")]
     public async Task Pages_SendAnonymousVisitorsToLogin(string path)
     {
         await using var app = new AccountTestApp();
@@ -178,13 +178,13 @@ public sealed class AccountTests
         var other = await app.AddAndSignInUserAsync("sam");
 
         Assert.DoesNotContain("91.23", await other.GetStringAsync("/"));
-        Assert.Equal("entry_date,weight_kg,note\n", await other.GetStringAsync("/?handler=ExportCsv"));
+        Assert.Equal("entry_date,weight_kg,note\n", await other.GetStringAsync("/Backups?handler=ExportCsv"));
 
         await app.PostAsync(other, "/", "/", ("EntryDate", today), ("Weight", "60.5"));
         await app.PostAsync(other, "/", "/?handler=Goal", ("GoalWeight", "58.5"));
-        await app.PostAsync(other, "/", "/?handler=DeleteAllWeights", ("DeleteAllConfirmation", "DELETE"));
+        await app.PostAsync(other, "/Backups", "/Backups?handler=DeleteAllWeights", ("DeleteAllConfirmation", "DELETE"));
 
-        Assert.Contains(",91.230,", await admin.GetStringAsync("/?handler=ExportCsv"));
+        Assert.Contains(",91.230,", await admin.GetStringAsync("/Backups?handler=ExportCsv"));
         Assert.DoesNotContain("58.5", await admin.GetStringAsync("/"));
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<WeightTrackerDbContext>();
@@ -199,9 +199,26 @@ public sealed class AccountTests
         var other = await app.AddAndSignInUserAsync("sam");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/Users")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/Backups")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await app.PostAsync(other, "/", "/Users?handler=Delete&id=1")).StatusCode);
-        Assert.DoesNotContain("/Backups", await other.GetStringAsync("/"));
+        Assert.DoesNotContain("/Users", await other.GetStringAsync("/"));
+    }
+
+    [Fact]
+    public async Task NonAdmins_SeeOnlyTheirWeightDataOnBackups()
+    {
+        await using var app = new AccountTestApp();
+        var admin = app.Browser();
+        await app.SetUpAdminAsync(admin);
+        var other = await app.AddAndSignInUserAsync("sam");
+
+        var html = await other.GetStringAsync("/Backups");
+        Assert.Contains("name=\"ImportFile\"", html);
+        Assert.DoesNotContain("aria-label=\"Backup files\"", html);
+        Assert.DoesNotContain("handler=Create", html);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/Backups?handler=Download&name=any.db")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await app.PostAsync(other, "/Backups", "/Backups?handler=Create")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await app.PostAsync(other, "/Backups", "/Backups?handler=Delete", ("name", "any.db"))).StatusCode);
+        Assert.Contains("aria-label=\"Backup files\"", await admin.GetStringAsync("/Backups"));
     }
 
     [Fact]

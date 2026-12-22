@@ -144,6 +144,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M31 Exercise headings: `feature/exercise-headings`
 - [x] Body part headings on the Exercises page are larger, with an accent bar.
 
+### M32 Weight data on Backups: `feature/data-on-backups`
+- [x] Weight CSV import, export and delete-all moved from the dashboard to Backups, which everyone can now open. Database backups stay admin-only: `BackupsModel` refuses any handler not listed for everyone.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

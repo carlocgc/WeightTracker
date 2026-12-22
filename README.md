@@ -39,6 +39,8 @@
 
 ## Data
 
+Export, import and delete-all for weights are on the Backups page, which every user can open.
+
 CSV export downloads recorded weights as `entry_date`, `weight_kg`, and `note` columns. CSV import accepts the same columns, validates the full file before writing, and updates existing entries by `entry_date`.
 
 Delete all removes weight entries only and requires exact `DELETE` confirmation.
@@ -82,7 +84,7 @@ With `RequireHttps` or `AllowedHosts` set, opening the app by its local address 
 
 ## Backups
 
-The app writes a full copy of the database every 24 hours and keeps the newest 14. The Backups page creates one on demand, and downloads or deletes existing ones. Only automatic backups are pruned.
+The app writes a full copy of the database every 24 hours and keeps the newest 14. On the Backups page, admins can create one on demand, and download or delete existing ones. Other users only see their own weight data there. Only automatic backups are pruned.
 
 Before an upgrade changes the database schema, the app also writes a "Before upgrade" backup. Older releases cannot open an upgraded database, so restore that backup if you roll back.
 
