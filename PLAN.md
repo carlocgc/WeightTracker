@@ -141,6 +141,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M30 Demonstrations in the picker: `feature/picker-demonstrations`
 - [x] The exercise picker shows each animation, replacing a link that left the routine editor. Leaving with unsaved changes warns first.
 
+### M31 Exercise headings: `feature/exercise-headings`
+- [x] Body part headings on the Exercises page are larger, with an accent bar.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
