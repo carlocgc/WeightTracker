@@ -7,6 +7,10 @@ namespace WeightTracker.Web.Pages;
 
 public sealed class ProgressModel(WorkoutService workoutService, SettingsService settingsService) : PageModel
 {
+    /// <summary>The workout the user came from, if any.</summary>
+    [BindProperty(SupportsGet = true)]
+    public int? WorkoutId { get; set; }
+
     public Exercise Exercise { get; private set; } = null!;
 
     public ExerciseProgress Progress { get; private set; } = null!;

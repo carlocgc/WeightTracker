@@ -32,7 +32,7 @@
         <section class="panel" id="@group.Key" aria-label="@name">
             <div class="section-heading">
                 <h2>@name</h2>
-                <a class="secondary-action secondary-action--neutral action-button" asp-page="/Progress" asp-route-slug="@group.Key">Progress</a>
+                <a class="secondary-action secondary-action--neutral action-button" asp-page="/Progress" asp-route-slug="@group.Key" asp-route-workoutId="@Model.Id">Progress</a>
             </div>
 
             @if (progress.HasSets && Model.Cardio.TryGetValue(group.Key, out var cardio))

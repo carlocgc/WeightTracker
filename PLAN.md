@@ -63,6 +63,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M9 Mobile bottom bar: `feature/mobile-nav`
 - [x] Below 900px the top bar becomes a bottom bar with icons: Dashboard, Stats, Workouts, Routines and More. More is a native popover.
 
+### M10 Back to workout: `feature/progress-back`
+- [x] Progress opened from a workout links back to that exercise in it. A test covers progress surviving routine deletion.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
