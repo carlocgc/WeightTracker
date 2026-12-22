@@ -2,6 +2,7 @@ namespace WeightTracker.Web.Workouts;
 
 /// <param name="Slug">Stored in routines and workouts. Never change or remove one that has been released.</param>
 /// <param name="IsBodyweight">The recorded weight is added weight, so zero is normal.</param>
+/// <param name="HasDistance">For cardio machines that report a distance.</param>
 public sealed record Exercise(
     string Slug,
     string Name,
@@ -9,7 +10,14 @@ public sealed record Exercise(
     string Equipment,
     string[] Cues,
     Motion Motion,
-    bool IsBodyweight = false);
+    bool IsBodyweight = false,
+    bool HasDistance = false)
+{
+    public const string CardioGroup = "Cardio";
+
+    /// <summary>Logged as minutes, distance and calories rather than weight and reps.</summary>
+    public bool IsCardio => Muscle == CardioGroup;
+}
 
 public static class ExerciseCatalog
 {
@@ -133,6 +141,57 @@ public static class ExerciseCatalog
         new("ab-wheel", "Ab wheel rollout", "Core", "Bodyweight",
             ["Kneel with the wheel under your shoulders.", "Roll forward with your stomach tight.", "Pull back before your lower back sags."],
             new(new(-20, 65, 65, 80, 180, 180), new(-2, 27, 27, 132, 180, 180), Joint.Knee, 40, 126) { Load = Load.Wheel }, IsBodyweight: true),
+
+        new("treadmill", "Treadmill", Exercise.CardioGroup, "Machine",
+            ["Stand tall and look ahead, not at your feet.", "Take short, quick steps that land under your hips.", "Let go of the rails once you are steady."],
+            new(
+                new(-84, 135, 45, 60, 95) { FarUpperArm = 60, FarForearm = -25, FarThigh = 115, FarShin = 155 },
+                new(-84, 60, -25, 115, 155, 60) { FarUpperArm = 135, FarForearm = 45, FarThigh = 60, FarShin = 95 },
+                Joint.Hip, 62, 79) { Props = "M20 131V126H112V131 M106 126L114 66H100" },
+            HasDistance: true),
+        new("assault-bike", "Assault bike", Exercise.CardioGroup, "Machine",
+            ["Set the seat so your knee stays slightly bent at the bottom.", "Push and pull the handles in time with your legs.", "Start easier than you think: it gets harder the faster you go."],
+            new(
+                new(-70, 40, 5, 0, 106) { FarUpperArm = 100, FarForearm = -20, FarThigh = 51, FarShin = 85 },
+                new(-70, 100, -20, 51, 85) { FarUpperArm = 40, FarForearm = 5, FarThigh = 0, FarShin = 106 },
+                Joint.Hip, 56, 72)
+            {
+                Load = Load.Cable, Pulley = (90, 98),
+                Props = "M46 77H66 M56 77L72 102H106 M72 102L52 131 M106 124V131 M86 104a20 20 0 1 0 40 0a20 20 0 1 0 -40 0",
+            },
+            HasDistance: true),
+        new("stair-master", "Stair master", Exercise.CardioGroup, "Machine",
+            ["Stand upright with your hands resting lightly on the rails.", "Put your whole foot on each step.", "Push through your heel rather than leaning on your arms."],
+            new(
+                new(-78, 72, 11, -2, 95) { FarThigh = 76, FarShin = 110 },
+                new(-78, 72, 11, 76, 110) { FarThigh = -2, FarShin = 95 },
+                Joint.Hip, 60, 74) { Props = "M44 131V121H70V101H98V131 M98 101V60H84" }),
+        new("rowing-machine", "Rowing machine", Exercise.CardioGroup, "Machine",
+            ["Push with your legs first, then lean back, then pull.", "Bring the handle to your lower ribs.", "Go back in the opposite order: arms, body, legs."],
+            new(new(-65, 25, 20, -66, 40, -60), new(-108, 130, -5, -20, 4, -60), Joint.Ankle, 102, 106)
+            {
+                Load = Load.Cable, Pulley = (122, 96),
+                Props = "M22 120H122 M30 120V131 M122 122V131 M108 108a14 14 0 1 0 28 0a14 14 0 1 0 -28 0",
+            },
+            HasDistance: true),
+        new("elliptical", "Elliptical", Exercise.CardioGroup, "Machine",
+            ["Stand tall with your weight over your heels.", "Push and pull the handles as you stride.", "Keep your feet flat on the pedals."],
+            new(
+                new(-86, 110, -5, 47, 88) { FarUpperArm = 45, FarForearm = 5, FarThigh = 94, FarShin = 125 },
+                new(-86, 45, 5, 94, 125) { FarUpperArm = 110, FarForearm = -5, FarThigh = 47, FarShin = 88 },
+                Joint.Hip, 58, 74)
+            {
+                Load = Load.Cable, Pulley = (92, 104),
+                Props = "M26 131V125H104 M88 109a16 16 0 1 0 32 0a16 16 0 1 0 -32 0",
+            },
+            HasDistance: true),
+        new("ski-machine", "Ski machine", Exercise.CardioGroup, "Machine",
+            ["Start tall with your arms up and slightly bent.", "Drive the handles down by bending at your hips and knees.", "Finish with your hands by your thighs, then stand tall again."],
+            new(new(-84, -28, -50, 88, 92), new(-58, 68, 82, 58, 106), Joint.Ankle, 54, 126)
+            {
+                Load = Load.Cable, Pulley = (112, 16), Props = "M112 131V10H98",
+            },
+            HasDistance: true),
     ];
 
     private static readonly Dictionary<string, Exercise> BySlug = All.ToDictionary(exercise => exercise.Slug);

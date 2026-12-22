@@ -52,6 +52,11 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] Large plus and minus buttons and Done toggle; a changed weight carries to the sets still to do that had the same weight.
 - Decisions: no weekly plan; you pick a routine on the day. A personal best is a set no earlier session matched for both weight and reps.
 
+### M7 Cardio: `feature/cardio`
+- [x] Treadmill, assault bike, stair master, rowing machine, elliptical and ski machine, with animations and a template.
+- [x] Log minutes, distance and calories; show best and recent sessions and weekly totals.
+- Decisions: distance is stored in km and shown in miles when the unit is lb. A routine's `Reps` holds minutes for cardio. The stair master has no distance.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

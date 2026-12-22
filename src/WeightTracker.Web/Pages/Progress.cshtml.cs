@@ -11,6 +11,9 @@ public sealed class ProgressModel(WorkoutService workoutService, SettingsService
 
     public ExerciseProgress Progress { get; private set; } = null!;
 
+    /// <summary>Set only for cardio exercises.</summary>
+    public CardioProgress? Cardio { get; private set; }
+
     public string Unit { get; private set; } = "kg";
 
     /// <summary>With no added weight there is nothing to plot but reps.</summary>
@@ -26,9 +29,9 @@ public sealed class ProgressModel(WorkoutService workoutService, SettingsService
         var settings = await settingsService.GetAsync(cancellationToken);
         Exercise = exercise;
         Unit = settings.DisplayUnit;
-        Progress = new ExerciseProgress(
-            (await workoutService.GetPerformedSetsAsync([slug], cancellationToken: cancellationToken))[slug],
-            settings.WeekStartsOn);
+        var sets = (await workoutService.GetPerformedSetsAsync([slug], cancellationToken: cancellationToken))[slug];
+        Progress = new ExerciseProgress(sets, settings.WeekStartsOn);
+        Cardio = exercise.IsCardio ? new CardioProgress(sets, settings.WeekStartsOn) : null;
         return Page();
     }
 

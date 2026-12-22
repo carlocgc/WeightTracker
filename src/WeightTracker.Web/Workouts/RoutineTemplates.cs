@@ -1,5 +1,6 @@
 namespace WeightTracker.Web.Workouts;
 
+/// <param name="Reps">Minutes for cardio exercises.</param>
 public sealed record RoutineItem(string ExerciseSlug, int Sets, int Reps);
 
 public sealed record RoutineTemplate(string Slug, string Name, string Description, RoutineItem[] Items);
@@ -26,5 +27,7 @@ public static class RoutineTemplates
             [new("back-squat", 5, 5), new("bench-press", 5, 5), new("barbell-row", 5, 5)]),
         new("five-by-five-b", "5x5 B", "Heavy basics; alternate with A",
             [new("back-squat", 5, 5), new("overhead-press", 5, 5), new("deadlift", 1, 5)]),
+        new("cardio", "Cardio", "Easy running, then a hard finish on the bike",
+            [new("treadmill", 1, 20), new("assault-bike", 1, 10)]),
     ];
 }

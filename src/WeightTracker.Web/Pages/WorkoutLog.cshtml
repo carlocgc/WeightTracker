@@ -35,7 +35,27 @@
                 <a asp-page="/Progress" asp-route-slug="@group.Key">Progress</a>
             </div>
 
-            @if (progress.HasSets)
+            @if (progress.HasSets && Model.Cardio.TryGetValue(group.Key, out var cardio))
+            {
+                <h3 class="comparison-title">Bests</h3>
+                <dl class="comparison">
+                    @foreach (var best in cardio.Bests(Model.Unit))
+                    {
+                        <div>
+                            <dt>@best.Name, @best.Session.Date.ToString("d MMM", culture)</dt>
+                            <dd>@best.Value</dd>
+                        </div>
+                    }
+                </dl>
+                <h3 class="comparison-title">Recent sessions</h3>
+                <ul class="session-list">
+                    @foreach (var session in cardio.Sessions.Reverse().Take(WorkoutLogModel.RecentCardioCount))
+                    {
+                        <li>@session.Date.ToString("d MMM", culture): @CardioFormat.Describe(session, Model.Unit)</li>
+                    }
+                </ul>
+            }
+            else if (progress.HasSets)
             {
                 <h3 class="comparison-title">Recent PBs</h3>
                 <dl class="comparison">
@@ -58,7 +78,7 @@
                 <p class="muted">First time logging this exercise.</p>
             }
 
-            <ol class="set-list">
+            <ol class="set-list @(exercise?.IsCardio == true ? "set-list--cardio" : null)">
                 @foreach (var set in group)
                 {
                     var index = indexes[set.Id];
@@ -71,22 +91,55 @@
                             <input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@label done" />
                             <span aria-hidden="true">Done</span>
                         </label>
-                        <div class="stepper">
-                            <button type="button" data-step="-@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit less">&minus;</button>
-                            <span>
-                                <input type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@label weight" data-weight />
-                                <small aria-hidden="true">@(exercise?.IsBodyweight == true ? "added " : null)@Model.Unit</small>
-                            </span>
-                            <button type="button" data-step="@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit more">+</button>
-                        </div>
-                        <div class="stepper">
-                            <button type="button" data-step="-1" aria-label="@label: one rep less">&minus;</button>
-                            <span>
-                                <input type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@label reps" />
-                                <small aria-hidden="true">reps</small>
-                            </span>
-                            <button type="button" data-step="1" aria-label="@label: one rep more">+</button>
-                        </div>
+                        @if (exercise?.IsCardio == true)
+                        {
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="@label: one minute less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="decimal" step="any" max="@RoutineService.MaximumMinutes" min="0" name="Sets[@index].Minutes" value="@input.Minutes?.ToString("0.##", culture)" aria-label="@label minutes" />
+                                    <small aria-hidden="true">min</small>
+                                </span>
+                                <button type="button" data-step="1" aria-label="@label: one minute more">+</button>
+                            </div>
+                            @if (exercise.HasDistance)
+                            {
+                                <div class="stepper">
+                                    <button type="button" data-step="-0.5" aria-label="@label: half a @CardioFormat.DistanceUnit(Model.Unit) less">&minus;</button>
+                                    <span>
+                                        <input type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Distance" value="@input.Distance?.ToString("0.##", culture)" aria-label="@label distance" />
+                                        <small aria-hidden="true">@CardioFormat.DistanceUnit(Model.Unit)</small>
+                                    </span>
+                                    <button type="button" data-step="0.5" aria-label="@label: half a @CardioFormat.DistanceUnit(Model.Unit) more">+</button>
+                                </div>
+                            }
+                            <div class="stepper">
+                                <button type="button" data-step="-10" aria-label="@label: 10 calories less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="numeric" min="0" name="Sets[@index].Calories" value="@input.Calories" aria-label="@label calories" />
+                                    <small aria-hidden="true">cal</small>
+                                </span>
+                                <button type="button" data-step="10" aria-label="@label: 10 calories more">+</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="stepper">
+                                <button type="button" data-step="-@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="decimal" step="any" min="0" name="Sets[@index].Weight" value="@input.Weight?.ToString("0.##", culture)" aria-label="@label weight" data-weight />
+                                    <small aria-hidden="true">@(exercise?.IsBodyweight == true ? "added " : null)@Model.Unit</small>
+                                </span>
+                                <button type="button" data-step="@Model.WeightStep" aria-label="@label: @Model.WeightStep @Model.Unit more">+</button>
+                            </div>
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="@label: one rep less">&minus;</button>
+                                <span>
+                                    <input type="number" inputmode="numeric" min="0" max="@RoutineService.MaximumReps" name="Sets[@index].Reps" value="@input.Reps" aria-label="@label reps" />
+                                    <small aria-hidden="true">reps</small>
+                                </span>
+                                <button type="button" data-step="1" aria-label="@label: one rep more">+</button>
+                            </div>
+                        }
                     </li>
                 }
             </ol>

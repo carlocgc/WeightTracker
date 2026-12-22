@@ -10,6 +10,7 @@
 @functions {
     private async Task RenderRowAsync(RoutineItem item)
     {
+        var isCardio = ExerciseCatalog.Find(item.ExerciseSlug)?.IsCardio == true;
         <li class="routine-row">
             <label>Exercise
                 <select class="text-input" name="Exercise" required>
@@ -19,7 +20,7 @@
                         <optgroup label="@group.Key">
                             @foreach (var exercise in group)
                             {
-                                <option value="@exercise.Slug" selected="@(exercise.Slug == item.ExerciseSlug)">@exercise.Name</option>
+                                <option value="@exercise.Slug" selected="@(exercise.Slug == item.ExerciseSlug)" data-cardio="@exercise.IsCardio">@exercise.Name</option>
                             }
                         </optgroup>
                     }
@@ -28,8 +29,8 @@
             <label>Sets
                 <input class="text-input" type="number" name="Sets" min="1" max="@RoutineService.MaximumSets" value="@item.Sets" required />
             </label>
-            <label>Reps
-                <input class="text-input" type="number" name="Reps" min="1" max="@RoutineService.MaximumReps" value="@item.Reps" required />
+            <label><span data-reps-label>@(isCardio ? "Minutes" : "Reps")</span>
+                <input class="text-input" type="number" name="Reps" min="1" max="@(isCardio ? RoutineService.MaximumMinutes : RoutineService.MaximumReps)" value="@item.Reps" required />
             </label>
             <div class="row-actions">
                 <button type="button" class="icon-button" data-move-up aria-label="Move up">&uarr;</button>
@@ -84,6 +85,24 @@
         document.querySelector('[data-add-row]').addEventListener('click', () => {
             rows.append(template.content.cloneNode(true));
             rows.lastElementChild.querySelector('select').focus();
+        });
+
+        // Cardio is planned in minutes. Swapping between the two kinds resets the numbers, as reps mean nothing in minutes.
+        rows.addEventListener('change', (event) => {
+            if (!event.target.matches('select')) {
+                return;
+            }
+
+            const row = event.target.closest('li');
+            const isCardio = event.target.selectedOptions[0].dataset.cardio === 'True';
+            const label = row.querySelector('[data-reps-label]');
+            const text = isCardio ? 'Minutes' : 'Reps';
+            if (label.textContent !== text) {
+                label.textContent = text;
+                row.querySelector('[name="Sets"]').value = isCardio ? 1 : 3;
+                row.querySelector('[name="Reps"]').value = isCardio ? 20 : 8;
+                row.querySelector('[name="Reps"]').max = isCardio ? @RoutineService.MaximumMinutes : @RoutineService.MaximumReps;
+            }
         });
 
         rows.addEventListener('click', (event) => {

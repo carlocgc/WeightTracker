@@ -30,7 +30,15 @@ public sealed class WorkoutSet
     /// <summary>Null until entered. For bodyweight exercises this is added weight.</summary>
     public decimal? WeightKg { get; set; }
 
+    /// <summary>Zero for cardio.</summary>
     public int Reps { get; set; }
+
+    /// <summary>Cardio only, like <see cref="DistanceKm"/> and <see cref="Calories"/>.</summary>
+    public decimal? Minutes { get; set; }
+
+    public decimal? DistanceKm { get; set; }
+
+    public int? Calories { get; set; }
 
     /// <summary>Planned sets stay false and never count towards progress.</summary>
     public bool IsDone { get; set; }

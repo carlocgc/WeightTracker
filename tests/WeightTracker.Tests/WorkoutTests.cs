@@ -143,6 +143,49 @@ public sealed class WorkoutTests : IDisposable
     }
 
     [Fact]
+    public async Task Cardio_IsPlannedAndLoggedInMinutesAndDistance()
+    {
+        using var db = _fixture.CreateDbContext();
+        await new SettingsService(db).UpdateAsync("lb", null, DayOfWeek.Monday, "UTC", "dark");
+        var service = Service(db);
+        var routine = (await new RoutineService(db).SaveAsync(null, "Cardio", [new("treadmill", 1, 150)])).Routine!;
+        var workout = (await service.StartAsync(routine.Id))!;
+        await service.AddAsync(workout.Id, "stair-master");
+        Assert.Equal([150m, 20m], workout.Sets.Select(set => set.Minutes!.Value));
+        var id = workout.Sets[0].Id;
+
+        Assert.NotNull(await service.SaveAsync(workout.Id, null, [new() { Id = id, Done = true }]));
+        Assert.NotNull(await service.SaveAsync(workout.Id, null, [new() { Id = id, Minutes = 601 }]));
+        Assert.NotNull(await service.SaveAsync(workout.Id, null, [new() { Id = id, Minutes = 5, Distance = -1 }]));
+        Assert.NotNull(await service.SaveAsync(workout.Id, null, [new() { Id = id, Minutes = 5, Calories = 10001 }]));
+        Assert.Null(await service.SaveAsync(workout.Id, null, [new() { Id = id, Minutes = 30.5m, Distance = 3, Calories = 0, Done = true }]));
+
+        var set = Assert.Single((await service.GetPerformedSetsAsync())["treadmill"]);
+        Assert.Equal((30.5m, 4.828m, (int?)null), (set.Minutes!.Value, set.DistanceKm!.Value, set.Calories));
+        Assert.Equal("3 mi", CardioFormat.Distance(set.DistanceKm.Value, "lb"));
+    }
+
+    [Fact]
+    public void CardioProgress_TotalsSessionsAndWeeks()
+    {
+        PerformedSet Set(int workout, int daysAgo, decimal minutes, decimal? km = null, int? calories = null) =>
+            new(workout, Today.AddDays(-daysAgo), "treadmill", 1, 0, 0, minutes, km, calories);
+
+        // Today is a Friday, so 4 days ago is Monday of this week.
+        var progress = new CardioProgress(
+            [Set(1, 7, 30, 5), Set(2, 4, 20, 4, 200), Set(2, 4, 25), Set(3, 0, 10, 1, 50)], DayOfWeek.Monday);
+
+        Assert.Equal([30m, 45m, 10m], progress.Sessions.Select(session => session.Minutes));
+        Assert.Equal([(30m, 5m, null), (55m, 5m, 250)], progress.Weeks.Select(week => (week.Minutes, week.DistanceKm!.Value, week.Calories)));
+        Assert.Equal(
+            [("Longest", "45 min"), ("Farthest", "5 km"), ("Fastest", "12.0 km/h"), ("Most calories", "200 cal")],
+            progress.Bests("kg").Select(best => (best.Name, best.Value)));
+        Assert.Equal("45 min, 4 km, 200 cal", CardioFormat.Describe(progress.Sessions[1], "kg"));
+        Assert.Equal(["Longest"], new CardioProgress([Set(1, 0, 10)], DayOfWeek.Monday).Bests("kg").Select(best => best.Name));
+        Assert.Empty(new CardioProgress([], DayOfWeek.Monday).Bests("kg"));
+    }
+
+    [Fact]
     public async Task Workouts_AreInvisibleToOtherUsers()
     {
         var id = await LogAsync(Today, "deadlift", (150m, 1));

@@ -6,7 +6,7 @@ using WeightTracker.Web.Workouts;
 
 namespace WeightTracker.Web.Pages;
 
-public sealed record TrackedExercise(string Slug, string Name, PerformedSet Best, WeeklyMax? LastWeek);
+public sealed record TrackedExercise(string Slug, string Name, string LastWeek, string Best);
 
 public sealed class WorkoutsModel(
     WorkoutService workoutService,
@@ -35,12 +35,7 @@ public sealed class WorkoutsModel(
         Routines = await routineService.ListAsync(cancellationToken);
         Recent = await workoutService.ListRecentAsync(RecentCount, cancellationToken);
         Tracked = (await workoutService.GetPerformedSetsAsync(cancellationToken: cancellationToken))
-            .Select(sets => (Slug: sets.Key, Progress: new ExerciseProgress(sets, settings.WeekStartsOn)))
-            .Select(item => new TrackedExercise(
-                item.Slug,
-                ExerciseCatalog.Find(item.Slug)?.Name ?? item.Slug,
-                item.Progress.Best!,
-                item.Progress.PreviousWeeks(today, 1)[0]))
+            .Select(sets => Track(sets, today, settings.WeekStartsOn))
             .OrderBy(item => item.Name)
             .ToList();
     }
@@ -60,6 +55,31 @@ public sealed class WorkoutsModel(
 
         StatusMessage = "Workout deleted.";
         return RedirectToPage();
+    }
+
+    private TrackedExercise Track(IGrouping<string, PerformedSet> sets, DateOnly today, DayOfWeek weekStartsOn)
+    {
+        var exercise = ExerciseCatalog.Find(sets.Key);
+        var name = exercise?.Name ?? sets.Key;
+        if (exercise?.IsCardio == true)
+        {
+            var cardio = new CardioProgress(sets, weekStartsOn);
+            var weekStart = MetricsService.StartOfWeek(today, weekStartsOn).AddDays(-7);
+            var total = cardio.Weeks.SingleOrDefault(week => week.Date == weekStart);
+            return new TrackedExercise(
+                sets.Key,
+                name,
+                total is null ? "-" : CardioFormat.Minutes(total.Minutes),
+                CardioFormat.Minutes(cardio.Sessions.Max(session => session.Minutes)));
+        }
+
+        var progress = new ExerciseProgress(sets, weekStartsOn);
+        var lastWeek = progress.PreviousWeeks(today, 1)[0];
+        return new TrackedExercise(
+            sets.Key,
+            name,
+            lastWeek is null ? "-" : FormatSet(lastWeek.WeightKg, lastWeek.Reps, Unit),
+            FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Unit));
     }
 
     public static string FormatSet(decimal weightKg, int reps, string unit) =>

@@ -14,6 +14,13 @@ public sealed class SetInput
 
     public int? Reps { get; set; }
 
+    public decimal? Minutes { get; set; }
+
+    /// <summary>In km or miles, following the user's display unit.</summary>
+    public decimal? Distance { get; set; }
+
+    public int? Calories { get; set; }
+
     public bool Done { get; set; }
 }
 
@@ -24,6 +31,9 @@ public sealed class WorkoutService(
 {
     public const int MaximumWeightKg = 1000;
     private const int MaximumSetsPerExercise = 20;
+    private const int MaximumDistance = 1000;
+    private const int MaximumCalories = 10000;
+    private const int DefaultCardioMinutes = 20;
     private const int MinimumYear = 1900;
 
     public Task<List<Workout>> ListRecentAsync(int count, CancellationToken cancellationToken = default) =>
@@ -89,12 +99,24 @@ public sealed class WorkoutService(
 
         var unit = (await settingsService.GetAsync(cancellationToken)).DisplayUnit;
         var changes = new List<(WorkoutSet Set, decimal? WeightKg, int Reps, bool IsDone)>();
+        var cardioChanges = new List<(WorkoutSet Set, SetInput Input)>();
         foreach (var input in inputs)
         {
             var set = workout.Sets.SingleOrDefault(item => item.Id == input.Id);
             if (set is null)
             {
                 return "That workout has changed. Reload the page.";
+            }
+
+            if (ExerciseCatalog.Find(set.ExerciseSlug)?.IsCardio == true)
+            {
+                if (ValidateCardio(input) is { } error)
+                {
+                    return error;
+                }
+
+                cardioChanges.Add((set, input));
+                continue;
             }
 
             var weightKg = input.Weight switch
@@ -128,15 +150,23 @@ public sealed class WorkoutService(
             (set.WeightKg, set.Reps, set.IsDone) = (weightKg, reps, isDone);
         }
 
+        foreach (var (set, input) in cardioChanges)
+        {
+            set.Minutes = input.Minutes is { } minutes ? decimal.Round(minutes, 2) : null;
+            set.DistanceKm = input.Distance > 0 ? decimal.Round(CardioFormat.ToKilometres(input.Distance.Value, unit), 3) : null;
+            set.Calories = input.Calories > 0 ? input.Calories : null;
+            set.IsDone = input.Done;
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return null;
     }
 
-    /// <summary>Adds one more set of an exercise, or plans three when the workout doesn't have it yet.</summary>
+    /// <summary>Adds one more set of an exercise, or plans three (one for cardio) when the workout doesn't have it yet.</summary>
     public async Task<bool> AddAsync(int id, string? slug, CancellationToken cancellationToken = default)
     {
         var workout = await GetAsync(id, cancellationToken);
-        if (workout is null || ExerciseCatalog.Find(slug) is null)
+        if (workout is null || ExerciseCatalog.Find(slug) is not { } exercise)
         {
             return false;
         }
@@ -145,7 +175,8 @@ public sealed class WorkoutService(
         if (last is null)
         {
             var position = workout.Sets.Select(set => set.Position).DefaultIfEmpty(-1).Max() + 1;
-            await PlanAsync(workout, slug!, position, 3, 8, cancellationToken);
+            var (sets, reps) = exercise.IsCardio ? (1, DefaultCardioMinutes) : (3, 8);
+            await PlanAsync(workout, slug!, position, sets, reps, cancellationToken);
         }
         else if (last.SetNumber < MaximumSetsPerExercise)
         {
@@ -156,6 +187,7 @@ public sealed class WorkoutService(
                 SetNumber = last.SetNumber + 1,
                 WeightKg = last.WeightKg,
                 Reps = last.Reps,
+                Minutes = last.Minutes,
             });
         }
 
@@ -196,9 +228,30 @@ public sealed class WorkoutService(
                 item.set.ExerciseSlug,
                 item.set.SetNumber,
                 item.set.WeightKg ?? 0,
-                item.set.Reps))
+                item.set.Reps,
+                item.set.Minutes,
+                item.set.DistanceKm,
+                item.set.Calories))
             .ToListAsync(cancellationToken);
         return sets.ToLookup(set => set.ExerciseSlug);
+    }
+
+    private static string? ValidateCardio(SetInput input)
+    {
+        if (input.Minutes is < 0 or > RoutineService.MaximumMinutes)
+        {
+            return $"Enter up to {RoutineService.MaximumMinutes} minutes.";
+        }
+
+        // Anything shorter would be stored as zero.
+        if (input.Done && input.Minutes is null or < 0.01m)
+        {
+            return "Enter the minutes for each finished set.";
+        }
+
+        return input.Distance is < 0 or > MaximumDistance || input.Calories is < 0 or > MaximumCalories
+            ? $"Enter a distance up to {MaximumDistance} and calories up to {MaximumCalories}."
+            : null;
     }
 
     private async Task PlanAsync(
@@ -209,6 +262,18 @@ public sealed class WorkoutService(
         int reps,
         CancellationToken cancellationToken)
     {
+        if (ExerciseCatalog.Find(slug)?.IsCardio == true)
+        {
+            workout.Sets.AddRange(Enumerable.Range(1, sets).Select(number => new WorkoutSet
+            {
+                ExerciseSlug = slug,
+                Position = position,
+                SetNumber = number,
+                Minutes = reps,
+            }));
+            return;
+        }
+
         var history = await GetPerformedSetsAsync([slug], cancellationToken: cancellationToken);
         var lastSession = new ExerciseProgress(history[slug], DayOfWeek.Monday).LastSession;
         for (var index = 0; index < sets; index++)
