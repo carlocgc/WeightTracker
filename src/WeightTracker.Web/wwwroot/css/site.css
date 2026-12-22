@@ -1033,9 +1033,10 @@ details summary {
   justify-content: center;
   gap: 10px;
   min-height: 48px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--amber);
   border-radius: 12px;
-  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  color: var(--amber);
   font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
@@ -1050,7 +1051,12 @@ details summary {
 
 .done-toggle:has(input:checked) {
   border-color: var(--accent);
+  background: var(--surface-soft);
   color: var(--accent);
+}
+
+.set-list li:not(:has(input:checked)) .set-heading strong {
+  color: var(--amber);
 }
 
 [data-workout] .primary-action,
