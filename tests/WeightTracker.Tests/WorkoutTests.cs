@@ -1,5 +1,6 @@
 using WeightTracker.Web.Data;
 using WeightTracker.Web.Models;
+using WeightTracker.Web.Pages;
 using WeightTracker.Web.Services;
 using WeightTracker.Web.Workouts;
 
@@ -51,6 +52,24 @@ public sealed class WorkoutTests : IDisposable
 
         Assert.Null(await service.SaveAsync(workout.Id, Today, [Good(), new() { Id = ids[1], Reps = 8 }]));
         Assert.Single((await service.GetPerformedSetsAsync())["bench-press"]);
+    }
+
+    [Fact]
+    public async Task TimedExercises_AreLoggedInSeconds()
+    {
+        using var db = _fixture.CreateDbContext();
+        var service = Service(db);
+        var workout = (await service.StartAsync(null))!;
+        await service.AddAsync(workout.Id, "plank");
+        var set = workout.Sets[0];
+
+        Assert.Equal(30, set.Reps);
+        Assert.Contains("seconds", await service.SaveAsync(workout.Id, null, [new() { Id = set.Id, Reps = 3601, Done = true }]));
+        Assert.Null(await service.SaveAsync(workout.Id, null, [new() { Id = set.Id, Reps = 150, Done = true }]));
+
+        var plank = ExerciseCatalog.Find("plank");
+        Assert.Equal("150 sec", WorkoutsModel.FormatSet(0, 150, "kg", plank));
+        Assert.Equal("10.0 kg for 60 sec", WorkoutsModel.FormatSet(10, 60, "kg", plank));
     }
 
     [Fact]

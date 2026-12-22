@@ -107,7 +107,8 @@ public sealed class WorkoutService(
                 return "That workout has changed. Reload the page.";
             }
 
-            if (ExerciseCatalog.Find(set.ExerciseSlug)?.IsCardio == true)
+            var exercise = ExerciseCatalog.Find(set.ExerciseSlug);
+            if (exercise?.IsCardio == true)
             {
                 if (ValidateCardio(input) is { } error)
                 {
@@ -120,7 +121,7 @@ public sealed class WorkoutService(
 
             var weightKg = input.Weight switch
             {
-                null => ExerciseCatalog.Find(set.ExerciseSlug)?.IsBodyweight == true ? 0m : (decimal?)null,
+                null => exercise?.IsBodyweight == true ? 0m : (decimal?)null,
                 0 => 0m,
                 < 0 or > MaximumWeightKg * 3 => -1m,
                 _ => decimal.Round(WeightConversionService.ToKilograms(input.Weight.Value, unit), 3)
@@ -130,9 +131,10 @@ public sealed class WorkoutService(
                 return $"Enter a weight from 0 to {WeightConversionService.Format(MaximumWeightKg, unit)}.";
             }
 
-            if (input.Reps is < 0 or > RoutineService.MaximumReps || (input.Done && input.Reps is null or 0))
+            var maximumReps = exercise?.MaximumReps ?? RoutineService.MaximumReps;
+            if (input.Reps < 0 || input.Reps > maximumReps || (input.Done && input.Reps is null or 0))
             {
-                return $"Enter 1 to {RoutineService.MaximumReps} reps for each finished set.";
+                return $"Enter 1 to {maximumReps} {(exercise?.IsTimed == true ? "seconds" : "reps")} for each finished set.";
             }
 
             if (input.Done && weightKg is null)

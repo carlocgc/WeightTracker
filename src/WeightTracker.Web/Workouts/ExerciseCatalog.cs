@@ -5,6 +5,7 @@ namespace WeightTracker.Web.Workouts;
 /// <param name="Slug">Stored in routines and workouts. Never change or remove one that has been released.</param>
 /// <param name="IsBodyweight">The recorded weight is added weight, so zero is normal.</param>
 /// <param name="HasDistance">For cardio machines that report a distance.</param>
+/// <param name="IsTimed">Held or carried for time, so its reps are seconds.</param>
 public sealed record Exercise(
     string Slug,
     string Name,
@@ -13,7 +14,8 @@ public sealed record Exercise(
     string[] Cues,
     Motion Motion,
     bool IsBodyweight = false,
-    bool HasDistance = false)
+    bool HasDistance = false,
+    bool IsTimed = false)
 {
     public const string CardioGroup = "Cardio";
 
@@ -21,13 +23,15 @@ public sealed record Exercise(
     public bool IsCardio => Muscle == CardioGroup;
 
     /// <summary>What the reps of a planned set count.</summary>
-    public string RepsLabel => IsCardio ? "Minutes" : "Reps";
+    public string RepsLabel => IsCardio ? "Minutes" : IsTimed ? "Seconds" : "Reps";
 
     public int DefaultSets => IsCardio ? 1 : 3;
 
-    public int DefaultReps => IsCardio ? 20 : 8;
+    public int DefaultReps => IsCardio ? 20 : IsTimed ? 30 : 8;
 
-    public int MaximumReps => IsCardio ? RoutineService.MaximumMinutes : RoutineService.MaximumReps;
+    public int MaximumReps => IsCardio
+        ? RoutineService.MaximumMinutes
+        : IsTimed ? RoutineService.MaximumSeconds : RoutineService.MaximumReps;
 }
 
 public static class ExerciseCatalog
@@ -72,6 +76,9 @@ public static class ExerciseCatalog
         new("hip-thrust", "Hip thrust", "Legs", "Barbell",
             ["Rest your shoulder blades on the bench.", "Drive your hips up until your body is level.", "Squeeze your glutes and keep your chin tucked."],
             new(new(-145, 45, 25, -45, 55), new(-180, 25, -5, 0, 90), Joint.Shoulder, 38, 104) { Load = Load.Barbell, LoadAt = Joint.Hip, Props = "M20 111H46 M24 111V131 M42 111V131" }),
+        new("wall-sit", "Wall sit", "Legs", "Bodyweight",
+            ["Slide down a wall until your thighs are level.", "Keep your knees over your ankles and your back flat.", "Breathe steadily and hold."],
+            new(new(-90, 62, 20, 0, 90), new(-89, 64, 22, 1, 90), Joint.Ankle, 84, 126) { Props = "M55 131V34" }, IsBodyweight: true, IsTimed: true),
         new("calf-raise", "Standing calf raise", "Legs", "Dumbbell",
             ["Stand with the balls of your feet on a step.", "Lower your heels below the step.", "Rise as high as you can and pause."],
             new(Standing with { Foot = -15 }, Standing with { Foot = 55 }, Joint.Toe, 72, 120) { Load = Load.Dumbbell, Props = "M68 131V124H92V131" }),
@@ -100,6 +107,9 @@ public static class ExerciseCatalog
         new("pull-up", "Pull-up", "Back", "Bodyweight",
             ["Hang with straight arms, hands just wider than your shoulders.", "Pull your elbows down until your chin passes the bar.", "Lower all the way with control."],
             new(new(-90, -70, -75, 90, 92), new(-90, 50, -95, 90, 92), Joint.Hand, 91, 20) { Front = true, StraightPath = true, Props = "M30 20H110 M34 20V6 M106 20V6" }, IsBodyweight: true),
+        new("dead-hang", "Dead hang", "Back", "Bodyweight",
+            ["Hang with straight arms and a full grip.", "Pull your shoulders slightly down, away from your ears.", "Keep still and breathe."],
+            new(new(-90, -70, -75, 90, 92), new(-90, -73, -78, 90, 92), Joint.Hand, 91, 20) { Front = true, Props = "M30 20H110 M34 20V6 M106 20V6" }, IsBodyweight: true, IsTimed: true),
         new("lat-pulldown", "Lat pulldown", "Back", "Cable",
             ["Sit tall with your thighs under the pad.", "Pull the bar to your upper chest.", "Let it up until your arms are straight."],
             new(SeatedFront with { UpperArm = -65, Forearm = -78 }, SeatedFront with { UpperArm = 58, Forearm = -100 }, Joint.Hip, 70, 88) { Front = true, StraightPath = true, Load = Load.Cable, Pulley = (70, 4), Props = "M52 94H88 M70 94V131" }),
@@ -194,6 +204,15 @@ public static class ExerciseCatalog
             ["Start with the bar over your shoulders.", "Bend only your elbows to lower it towards your forehead.", "Straighten your arms."],
             new(Lying with { UpperArm = -98 }, Lying with { UpperArm = -98, Forearm = -200 }, Joint.Hip, 82, 100) { Load = Load.Barbell, Props = FlatBench }),
 
+        new("plank", "Plank", "Core", "Bodyweight",
+            ["Rest on your forearms with your elbows under your shoulders.", "Keep a straight line from head to heels.", "Squeeze your glutes and don't let your hips sag."],
+            new(new(-8, 90, 0, 172, 172, 90), new(-6.5, 91, 0, 172.5, 172.5, 90), Joint.Ankle, 24, 119), IsBodyweight: true, IsTimed: true),
+        new("farmers-carry", "Farmer's carry", "Core", "Dumbbell",
+            ["Pick up two heavy weights and stand tall.", "Walk with short, steady steps.", "Don't lean or let the weights swing."],
+            new(
+                Standing with { Torso = -88, Thigh = 65, Shin = 92, FarThigh = 112, FarShin = 145 },
+                Standing with { Torso = -88, Thigh = 112, Shin = 145, Foot = 50, FarThigh = 65, FarShin = 92 },
+                Joint.Hip, 66, 84) { Load = Load.Dumbbell }, IsTimed: true),
         new("crunch", "Crunch", "Core", "Bodyweight",
             ["Lie with your knees bent.", "Curl your shoulders off the floor.", "Lower slowly without pulling your neck."],
             new(new(180, 215, 100, -55, 60), new(212, 247, 132, -55, 60), Joint.Hip, 74, 122), IsBodyweight: true),
