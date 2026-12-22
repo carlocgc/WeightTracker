@@ -21,6 +21,9 @@ public sealed partial class BackupService(
     IConfiguration configuration,
     IWebHostEnvironment environment)
 {
+    // The hourly check can land just before a backup is due. Without slack it would run an hour late.
+    private static readonly TimeSpan ScheduleTolerance = TimeSpan.FromMinutes(5);
+
     private const string TimestampFormat = "yyyyMMdd-HHmmssfff";
 
     /// <summary>Hours between automatic backups. Zero or less turns them off.</summary>
@@ -119,9 +122,17 @@ public sealed partial class BackupService(
         }
 
         var latest = List().FirstOrDefault(file => file.Kind == BackupKind.Auto);
-        if (latest is not null && clock.UtcNow - latest.CreatedAtUtc < TimeSpan.FromHours(IntervalHours))
+        if (latest is not null && clock.UtcNow - latest.CreatedAtUtc < TimeSpan.FromHours(IntervalHours) - ScheduleTolerance)
         {
             return null;
+        }
+
+        // Left behind if the app was killed while writing a backup.
+        Directory.CreateDirectory(DirectoryPath);
+        foreach (var abandoned in Directory.EnumerateFiles(DirectoryPath, "weighttracker-*.tmp")
+            .Where(path => File.GetLastWriteTimeUtc(path) < DateTime.UtcNow.AddDays(-1)))
+        {
+            File.Delete(abandoned);
         }
 
         var created = await CreateAsync(BackupKind.Auto, cancellationToken);

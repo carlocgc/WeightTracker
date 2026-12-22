@@ -44,7 +44,7 @@ Delete all removes weight entries only and requires exact `DELETE` confirmation.
 
 The first visit asks you to create the admin account. Do this straight after installing or upgrading, because whoever gets there first becomes the admin. Weights recorded before accounts existed belong to that account.
 
-There is no public sign-up. Admins add users, set their passwords and delete them on the Users page. Deleting a user also deletes everything they recorded. Admins can also download backups, which contain every user's data.
+There is no public sign-up. Admins add users, set their passwords and delete them on the Users page. Deleting a user also deletes everything they recorded. The first admin can't be deleted. Admins can also download backups, which contain every user's data.
 
 Login attempts are limited to 10 a minute per address. Behind a reverse proxy, all visitors share the proxy's address unless you forward client addresses.
 

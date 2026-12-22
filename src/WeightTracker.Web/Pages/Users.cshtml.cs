@@ -47,8 +47,7 @@ public sealed class UsersModel(UserService userService, ICurrentUser currentUser
 
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken cancellationToken)
     {
-        // Blocking self-deletion also guarantees that an admin always remains.
-        if (id == CurrentUserId)
+        if (id == CurrentUserId || id == Models.User.FirstUserId)
         {
             return BadRequest();
         }

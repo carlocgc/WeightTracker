@@ -54,13 +54,21 @@ public static class DatabaseInitializer
         if (tableCount > 0)
         {
             await AdoptUnversionedDatabaseAsync(db, cancellationToken);
-
-            var pending = await db.Database.GetPendingMigrationsAsync(cancellationToken);
-            if (pending.Any() && backupService.DirectoryPath is not null)
-            {
-                await backupService.CreateAsync(BackupKind.Upgrade, cancellationToken);
-            }
         }
+
+        if (!(await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
+        {
+            return;
+        }
+
+        if (tableCount > 0 && backupService.DirectoryPath is not null)
+        {
+            await backupService.CreateAsync(BackupKind.Upgrade, cancellationToken);
+        }
+
+        // A process killed while migrating leaves its lock behind, and EF would then wait for it forever.
+        // Only one instance uses the database, so any lock found here is stale.
+        await db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"__EFMigrationsLock\"", cancellationToken);
 
         await db.Database.MigrateAsync(cancellationToken);
     }
