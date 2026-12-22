@@ -940,7 +940,7 @@ details summary {
   grid-template-columns: 1fr 1fr;
 }
 
-.set-list--cardio .stepper:nth-of-type(3) {
+.set-list--cardio .stepper:nth-of-type(4) {
   grid-column: 1 / -1;
 }
 
@@ -949,6 +949,19 @@ details summary {
   padding: 0;
   list-style: none;
   color: var(--muted);
+}
+
+.set-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-heading .icon-button {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  font-size: 1.3rem;
 }
 
 .stepper {
@@ -1048,14 +1061,14 @@ details summary {
 
 @media (min-width: 768px) {
   .set-list li {
-    grid-template-columns: 60px 1fr 1fr 130px;
+    grid-template-columns: 100px 1fr 1fr 130px;
   }
 
   .set-list--cardio li {
-    grid-template-columns: 60px repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: 100px repeat(auto-fit, minmax(150px, 1fr));
   }
 
-  .set-list--cardio .stepper:nth-of-type(3) {
+  .set-list--cardio .stepper:nth-of-type(4) {
     grid-column: auto;
   }
 
