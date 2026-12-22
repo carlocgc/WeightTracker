@@ -17,12 +17,23 @@
             <p class="eyebrow">Workout</p>
             <h1>@Model.Workout.Name</h1>
         </div>
-        <input class="text-input workout-date" type="date" name="Date" aria-label="Workout date"
-               value="@Model.Workout.Date.ToString("yyyy-MM-dd", culture)" max="@Model.Today.ToString("yyyy-MM-dd", culture)" required />
     </header>
 
     @* The first submit button is what Enter triggers, so it must be the plain save. *@
     <button type="submit" hidden>Save</button>
+
+    <details class="workout-date" data-date>
+        <summary>
+            <span>Workout date: <strong>@Model.Workout.Date.ToString("d MMM yyyy", culture)</strong></span>
+            <span class="secondary-action secondary-action--neutral action-button">Change</span>
+        </summary>
+        <p class="muted">Moves this workout to another day. To see or correct a past workout, open it from Workouts.</p>
+        <div class="workout-date-edit">
+            <input class="text-input" type="date" name="Date" aria-label="Workout date"
+                   value="@Model.Workout.Date.ToString("yyyy-MM-dd", culture)" max="@Model.Today.ToString("yyyy-MM-dd", culture)" required />
+            <button type="submit" class="primary-action" asp-page-handler="Date" asp-route-id="@Model.Id">Save date</button>
+        </div>
+    </details>
 
     @foreach (var group in Model.Workout.Sets.GroupBy(set => set.ExerciseSlug))
     {
@@ -205,10 +216,10 @@
             document.querySelector('[data-add-exercise-submit]').value = event.target.value;
         });
 
-        // Sends one set (or the date), so a page left open elsewhere can't undo other changes
+        // Sends one set, so a page left open elsewhere can't undo other changes
         // and one bad value can't hold up the rest. Resolves to an error message, or null.
-        async function send(item) {
-            const inputs = item === dateInput ? [dateInput] : [...item.querySelectorAll('input')];
+        async function send(row) {
+            const inputs = [...row.querySelectorAll('input')];
             const invalid = inputs.find((input) => !input.checkValidity());
             if (invalid) {
                 return invalid.validationMessage;
@@ -242,7 +253,7 @@
             }
 
             const [problem] = problems;
-            status.textContent = problem ? `${problem[0].dataset.set ?? 'Date'}: ${problem[1]}` : 'Saved';
+            status.textContent = problem ? `${problem[0].dataset.set}: ${problem[1]}` : 'Saved';
             return !problem;
         }
 
@@ -269,7 +280,12 @@
         }
 
         form.addEventListener('change', (event) => {
-            unsaved.add(event.target.closest('[data-set]') ?? dateInput);
+            // The date waits for its own button: typing one passes through other valid dates.
+            if (event.target === dateInput) {
+                return;
+            }
+
+            unsaved.add(event.target.closest('[data-set]'));
             if (event.target.matches('[data-weight]')) {
                 carryWeight(event.target);
             }
@@ -285,6 +301,8 @@
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
+        // A browser can't point out a bad date while it is folded away.
+        dateInput.addEventListener('invalid', () => { form.querySelector('[data-date]').open = true; });
         // Tapping a number selects it, so typing replaces it.
         form.addEventListener('focusin', (event) => event.target.type === 'number' && event.target.select());
         window.addEventListener('online', () => unsaved.size && save());
@@ -323,7 +341,8 @@
                 return;
             }
 
-            form.querySelectorAll('[data-set] input, [name="Date"]').forEach((input) => { input.disabled = true; });
+            form.querySelectorAll('[data-set] input').forEach((input) => { input.disabled = true; });
+            dateInput.disabled = dateInput.value === dateInput.defaultValue;
             leaving = 'ready';
             form.requestSubmit(submitter);
         });

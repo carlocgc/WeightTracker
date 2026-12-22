@@ -72,6 +72,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M12 Reach past workouts: `feature/past-workouts`
 - [x] Progress lists every session of an exercise with a link to its workout. Workouts has Show older below the latest 30.
 
+### M13 Clear workout date: `feature/workout-date`
+- [x] The date is plain text with a Change button, and moves only on Save date. PBs and last time then refresh.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
