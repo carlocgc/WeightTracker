@@ -120,6 +120,13 @@ app.UseAuthorization();
 app.MapRazorPages();
 
 await DatabaseInitializer.InitializeAsync(app.Services);
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("DemoData"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await DemoData.SeedAsync(
+        scope.ServiceProvider.GetRequiredService<WeightTrackerDbContext>(),
+        DateOnly.FromDateTime(DateTime.Now));
+}
 
 app.Run();
 
