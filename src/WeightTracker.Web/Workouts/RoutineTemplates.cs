@@ -80,5 +80,17 @@ public static class RoutineTemplates
             [new("dumbbell-shoulder-press", 4, 10), new("incline-dumbbell-press", 3, 12), new("cable-lateral-raise", 4, 12), new("rear-delt-fly", 3, 15), new("triceps-pushdown", 3, 12)]),
         new("bruce-lee-1965", Famous, "Bruce Lee: 1965 gym card", "Arms and squats, from a copy of his Hong Kong gym card. Wrist curls to failure",
             [new("back-squat", 3, 10), new("overhead-triceps-extension", 4, 6), new("incline-dumbbell-curl", 4, 6), new("concentration-curl", 3, 10), new("barbell-curl", 3, 8), new("reverse-curl", 4, 6), new("wrist-curl", 4, 15)]),
+        new("kardashian-glutes", Famous, "Kim Kardashian: glutes", "By her trainer Melissa Alcantara, as reported from Kim's app. High reps, so start light",
+            [new("glute-kickback", 5, 30), new("back-squat", 4, 12), new("sumo-deadlift", 4, 15), new("leg-press", 4, 15), new("hip-thrust", 4, 15), new("hip-abduction", 3, 20), new("calf-raise", 4, 30)]),
+        new("gadot-arms", Famous, "Gal Gadot: arms", "Wonder Woman 1984 training, as reported from a video by her trainer Magnus Lygdback",
+            [new("assault-bike", 1, 5), new("dumbbell-curl", 3, 8), new("skull-crusher", 3, 12), new("cable-curl", 3, 12), new("triceps-pushdown", 3, 12), new("concentration-curl", 3, 10), new("lateral-raise", 3, 12), new("hollow-hold", 4, 45)]),
+        new("lopez-abs", Famous, "Jennifer Lopez: abs", "From her trainer Dodd Romero. She does 50, then 35, then 21 of each without resting, once a week",
+            [new("hanging-leg-raise", 3, 35), new("cable-crunch", 3, 35), new("sit-up", 3, 35)]),
+        new("biel-dumbbells", Famous, "Jessica Biel: dumbbell circuit", "From her trainer Ben Bruno. Do all four without putting the dumbbells down, then rest 60 to 90 seconds",
+            [new("single-arm-shoulder-press", 3, 10), new("reverse-lunge", 3, 10), new("dumbbell-bent-over-row", 3, 10), new("single-leg-romanian-deadlift", 3, 10)]),
+        new("alba-full-body", Famous, "Jessica Alba: full body", "Bike, then three rounds of a circuit from her Instagram. Mountain climbers replace crunches on sliders",
+            [new("stationary-bike", 1, 30), new("inverted-row", 3, 15), new("bulgarian-split-squat", 3, 15), new("dumbbell-bench-press", 3, 10), new("mountain-climber", 3, 10)]),
+        new("underwood-legs", Famous, "Carrie Underwood: legs", "Adapted from a workout by her trainer Eve Overland, using the closest exercises and no balance ball or hops",
+            [new("goblet-squat", 3, 12), new("step-up", 3, 10), new("sumo-deadlift", 3, 12), new("single-leg-romanian-deadlift", 3, 10), new("single-leg-box-squat", 3, 8), new("lunge", 3, 8)]),
     ];
 }
