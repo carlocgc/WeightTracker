@@ -822,8 +822,13 @@ details summary {
 }
 
 .group-heading {
-  margin: 8px 0;
-  font-size: 1rem;
+  margin: 28px 0 14px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  font-size: 1.4rem;
+  font-weight: 800;
 }
 
 .exercise-grid {
