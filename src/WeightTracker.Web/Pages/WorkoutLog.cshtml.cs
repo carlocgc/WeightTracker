@@ -76,6 +76,19 @@ public sealed class WorkoutLogModel(
         return RedirectToPage(null, null, new { id = Id }, slug);
     }
 
+    public async Task<IActionResult> OnPostRemoveAsync(int setId, CancellationToken cancellationToken)
+    {
+        // Without JavaScript the other sets are posted too, so keep their changes.
+        Sets.RemoveAll(input => input.Id == setId);
+        if (await SaveAsync(cancellationToken) is { } error)
+        {
+            return await ShowErrorAsync(error, cancellationToken);
+        }
+
+        var slug = await workoutService.RemoveSetAsync(Id, setId, cancellationToken);
+        return RedirectToPage(null, null, new { id = Id }, slug);
+    }
+
     public decimal? ToUnit(decimal? weightKg) => weightKg is > 0
         ? decimal.Round(WeightConversionService.FromKilograms(weightKg.Value, Unit), 2)
         : weightKg;

@@ -32,7 +32,7 @@
         <section class="panel" id="@group.Key" aria-label="@name">
             <div class="section-heading">
                 <h2>@name</h2>
-                <a asp-page="/Progress" asp-route-slug="@group.Key">Progress</a>
+                <a class="secondary-action secondary-action--neutral action-button" asp-page="/Progress" asp-route-slug="@group.Key">Progress</a>
             </div>
 
             @if (progress.HasSets && Model.Cardio.TryGetValue(group.Key, out var cardio))
@@ -86,7 +86,10 @@
                     var label = $"{name} set {set.SetNumber}";
                     <li data-set="@label">
                         <input type="hidden" name="Sets[@index].Id" value="@set.Id" />
-                        <strong>Set @set.SetNumber</strong>
+                        <div class="set-heading">
+                            <strong>Set @set.SetNumber</strong>
+                            <button type="submit" class="icon-button" name="setId" value="@set.Id" asp-page-handler="Remove" asp-route-id="@Model.Id" aria-label="Delete @label">&times;</button>
+                        </div>
                         <label class="done-toggle">
                             <input type="checkbox" name="Sets[@index].Done" value="true" checked="@input.Done" aria-label="@label done" />
                             <span aria-hidden="true">Done</span>
@@ -300,11 +303,20 @@
                 return;
             }
 
-            leaving = true;
             const { submitter } = event;
+            const removed = submitter?.name === 'setId' ? submitter.closest('[data-set]') : null;
+            if (removed?.querySelector('[type="checkbox"]').checked && !confirm('Delete this finished set?')) {
+                return;
+            }
+
+            leaving = true;
             // Browsers ignore requestSubmit until this event has finished, so always wait for a new task.
             await new Promise((resolve) => setTimeout(resolve));
             await saving;
+
+            // A set being deleted doesn't need saving, and a mistake in it mustn't block deleting it.
+            unsaved.delete(removed);
+            problems.delete(removed);
             if ((unsaved.size || problems.size) && !await save()) {
                 leaving = false;
                 problems.keys().next().value?.scrollIntoView({ block: 'center' });

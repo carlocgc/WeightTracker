@@ -186,6 +186,29 @@ public sealed class WorkoutTests : IDisposable
     }
 
     [Fact]
+    public async Task RemoveSet_RenumbersThatExerciseOnly()
+    {
+        using var db = _fixture.CreateDbContext();
+        var service = Service(db);
+        var workout = (await service.StartAsync(null))!;
+        await service.AddAsync(workout.Id, "bench-press");
+        await service.AddAsync(workout.Id, "deadlift");
+        await service.AddAsync(workout.Id, "treadmill");
+        var second = workout.Sets.Single(set => set is { ExerciseSlug: "bench-press", SetNumber: 2 }).Id;
+        var third = workout.Sets.Single(set => set is { ExerciseSlug: "bench-press", SetNumber: 3 }).Id;
+
+        Assert.Equal("bench-press", await service.RemoveSetAsync(workout.Id, second));
+        Assert.Null(await service.RemoveSetAsync(workout.Id, second));
+        Assert.Equal("treadmill", await service.RemoveSetAsync(workout.Id, workout.Sets.Single(set => set.ExerciseSlug == "treadmill").Id));
+
+        using var readDb = _fixture.CreateDbContext();
+        var sets = (await Service(readDb).GetAsync(workout.Id))!.Sets;
+        Assert.Equal(["bench-press 1", "bench-press 2", "deadlift 1", "deadlift 2", "deadlift 3"], sets.Select(set => $"{set.ExerciseSlug} {set.SetNumber}"));
+        Assert.Equal(third, sets[1].Id);
+        Assert.Equal(5, readDb.Set<WorkoutSet>().Count());
+    }
+
+    [Fact]
     public async Task Workouts_AreInvisibleToOtherUsers()
     {
         var id = await LogAsync(Today, "deadlift", (150m, 1));
@@ -202,6 +225,12 @@ public sealed class WorkoutTests : IDisposable
         Assert.Empty(await other.GetPerformedSetsAsync());
         Assert.NotNull(await other.SaveAsync(id, Today, []));
         Assert.False(await other.AddAsync(id, "deadlift"));
+        using (var ownDb = _fixture.CreateDbContext())
+        {
+            Assert.Null(await other.RemoveSetAsync(id, ownDb.Set<WorkoutSet>().Single().Id));
+            Assert.Single(ownDb.Set<WorkoutSet>());
+        }
+
         Assert.False(await other.DeleteAsync(id));
         Assert.Empty(otherDb.Set<WorkoutSet>());
     }

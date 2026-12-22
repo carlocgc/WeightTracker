@@ -57,6 +57,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] Log minutes, distance and calories; show best and recent sessions and weekly totals.
 - Decisions: distance is stored in km and shown in miles when the unit is lb. A routine's `Reps` holds minutes for cardio. The stair master has no distance.
 
+### M8 Delete sets: `feature/delete-sets`
+- [x] Delete button on each set. Finished sets ask first. Deleting an exercise's last set removes it from the workout.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

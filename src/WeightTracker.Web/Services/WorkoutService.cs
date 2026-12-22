@@ -195,6 +195,26 @@ public sealed class WorkoutService(
         return true;
     }
 
+    /// <summary>Removes a set and renumbers the rest. Returns its exercise, or null when the set is already gone.</summary>
+    public async Task<string?> RemoveSetAsync(int id, int setId, CancellationToken cancellationToken = default)
+    {
+        var workout = await GetAsync(id, cancellationToken);
+        var removed = workout?.Sets.SingleOrDefault(set => set.Id == setId);
+        if (removed is null)
+        {
+            return null;
+        }
+
+        workout!.Sets.Remove(removed);
+        foreach (var later in workout.Sets.Where(set => set.ExerciseSlug == removed.ExerciseSlug && set.SetNumber > removed.SetNumber))
+        {
+            later.SetNumber--;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return removed.ExerciseSlug;
+    }
+
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
         await db.Workouts.Where(workout => workout.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
 
