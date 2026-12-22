@@ -116,6 +116,16 @@ To run the published Docker Hub image directly:
 docker run --name weighttracker --rm -p 18080:8080 -v weighttracker-data:/data carlocgc/weighttracker:latest
 ```
 
+### Unraid icon
+
+The image carries an icon label for Unraid's container list. If your container was added with a template and shows a question mark, edit it, turn on Advanced View and set **Icon URL** to:
+
+```text
+https://raw.githubusercontent.com/carlocgc/WeightTracker/development/src/WeightTracker.Web/wwwroot/icon.png
+```
+
+The source is `icon.svg` in `src/WeightTracker.Web/wwwroot`. Unraid needs the PNG, so export `icon.png` and `favicon.ico` again if you change it.
+
 ## Development image
 
 Every merge into `development` builds, tests, and publishes the result as `docker.io/carlocgc/weighttracker:dev`. The `dev` tag is overwritten on each merge and tracks the tip of `development`, so it carries no version history and is not a release. Use `latest` or a `vX.Y.Z` tag for anything you care about keeping.

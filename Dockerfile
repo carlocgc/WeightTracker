@@ -19,6 +19,8 @@ ENV ASPNETCORE_ENVIRONMENT=Production
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ConnectionStrings__WeightTracker="Data Source=/data/weighttracker.db"
 
+LABEL net.unraid.docker.icon="https://raw.githubusercontent.com/carlocgc/WeightTracker/development/src/WeightTracker.Web/wwwroot/icon.png"
+
 EXPOSE 8080
 VOLUME ["/data"]
 
