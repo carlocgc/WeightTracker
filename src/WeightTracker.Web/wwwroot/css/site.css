@@ -887,8 +887,27 @@ details summary {
   margin-top: 12px;
 }
 
-.workout-date {
-  width: auto;
+.workout-date summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.workout-date summary::-webkit-details-marker {
+  display: none;
+}
+
+.workout-date-edit {
+  display: flex;
+  gap: 8px;
+}
+
+.workout-date-edit input {
+  flex: 1;
+  min-width: 0;
   color-scheme: dark;
 }
 

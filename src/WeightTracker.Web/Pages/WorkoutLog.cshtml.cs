@@ -61,6 +61,17 @@ public sealed class WorkoutLogModel(
         return RedirectToPage("/Workouts");
     }
 
+    /// <summary>Reloads the page, because PBs and last time depend on the date.</summary>
+    public async Task<IActionResult> OnPostDateAsync(CancellationToken cancellationToken)
+    {
+        if (await SaveAsync(cancellationToken) is { } error)
+        {
+            return await ShowErrorAsync(error, cancellationToken);
+        }
+
+        return RedirectToPage(new { id = Id });
+    }
+
     public async Task<IActionResult> OnPostAddAsync(string? slug, CancellationToken cancellationToken)
     {
         if (await SaveAsync(cancellationToken) is { } error)
