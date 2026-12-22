@@ -883,6 +883,80 @@ details summary {
   width: 76px;
 }
 
+.start-actions {
+  margin-top: 12px;
+}
+
+.workout-date {
+  width: auto;
+  color-scheme: dark;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.comparison dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.comparison dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.set-table {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.set-table th {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.set-table th,
+.set-table td {
+  padding: 4px 6px 4px 0;
+}
+
+.set-table td:first-child {
+  width: 36px;
+}
+
+.set-table th:last-child,
+.set-table td:last-child {
+  width: 52px;
+  padding-right: 0;
+  text-align: center;
+}
+
+.set-table input[type="checkbox"] {
+  width: 28px;
+  height: 28px;
+  accent-color: var(--accent);
+}
+
+.workout-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  background: var(--surface);
+}
+
+.workout-footer .primary-action {
+  width: auto;
+}
+
 .row-list {
   margin: 12px 0 0;
   padding: 0;

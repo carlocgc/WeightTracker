@@ -1,0 +1,86 @@
+@page
+@using System.Globalization
+@model WorkoutsModel
+@{
+    ViewData["Title"] = "Workouts";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header>
+        <p class="eyebrow">WeightTracker</p>
+        <h1>Workouts</h1>
+    </header>
+
+    <section class="panel" aria-label="Start a workout">
+        <div class="section-heading">
+            <h2>Start a workout</h2>
+            <a asp-page="/Routines">Edit routines</a>
+        </div>
+        <form method="post" class="row-actions start-actions" asp-page-handler="Start" data-submit-once>
+            @foreach (var routine in Model.Routines)
+            {
+                <button type="submit" class="primary-action" name="routineId" value="@routine.Id">@routine.Name</button>
+            }
+            <button type="submit" class="secondary-action secondary-action--neutral">Empty workout</button>
+        </form>
+        @if (Model.Routines.Count == 0)
+        {
+            <p class="empty-state">Add a routine first to have its exercises filled in for you.</p>
+        }
+    </section>
+
+    @if (Model.Tracked.Count > 0)
+    {
+        <section class="panel" aria-label="Progress">
+            <div class="section-heading">
+                <h2>Progress</h2>
+                <span>Choose an exercise for its history</span>
+            </div>
+            <table class="data-table">
+                <thead><tr><th scope="col">Exercise</th><th scope="col">Last week's max</th><th scope="col">Best</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Tracked)
+                    {
+                        <tr>
+                            <td><a asp-page="/Progress" asp-route-slug="@item.Slug">@item.Name</a></td>
+                            <td>@(item.LastWeek is null ? "-" : WorkoutsModel.FormatSet(item.LastWeek.WeightKg, item.LastWeek.Reps, Model.Unit))</td>
+                            <td>@WorkoutsModel.FormatSet(item.Best.WeightKg, item.Best.Reps, Model.Unit)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+
+    <section class="panel" aria-label="Recent workouts">
+        <div class="section-heading">
+            <h2>Recent workouts</h2>
+        </div>
+        @if (Model.Recent.Count == 0)
+        {
+            <p class="empty-state">No workouts yet.</p>
+        }
+        else
+        {
+            <ul class="row-list">
+                @foreach (var workout in Model.Recent)
+                {
+                    <li>
+                        <div>
+                            <strong>@workout.Name</strong>
+                            <span>@workout.Date.ToString("dddd, d MMM yyyy", CultureInfo.InvariantCulture)</span>
+                            <span>@workout.Sets.Count(set => set.IsDone) of @workout.Sets.Count sets done</span>
+                        </div>
+                        <form method="post" class="row-actions" asp-page-handler="Delete" asp-route-id="@workout.Id"
+                              onsubmit="return confirm('Delete this workout and its sets?');">
+                            <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@workout.Id">Open</a>
+                            <button type="submit" class="secondary-action">Delete</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

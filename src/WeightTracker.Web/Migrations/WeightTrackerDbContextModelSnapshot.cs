@@ -186,6 +186,67 @@ namespace WeightTracker.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WeightTracker.Web.Models.Workout", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.ToTable("Workouts");
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.WorkoutSet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExerciseSlug")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDone")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Reps")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SetNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(8, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WorkoutId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkoutId");
+
+                    b.ToTable("WorkoutSet");
+                });
+
             modelBuilder.Entity("WeightTracker.Web.Models.AppSettings", b =>
                 {
                     b.HasOne("WeightTracker.Web.Models.User", "User")
@@ -224,9 +285,32 @@ namespace WeightTracker.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WeightTracker.Web.Models.Workout", b =>
+                {
+                    b.HasOne("WeightTracker.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.WorkoutSet", b =>
+                {
+                    b.HasOne("WeightTracker.Web.Models.Workout", null)
+                        .WithMany("Sets")
+                        .HasForeignKey("WorkoutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WeightTracker.Web.Models.Routine", b =>
                 {
                     b.Navigation("Exercises");
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.Workout", b =>
+                {
+                    b.Navigation("Sets");
                 });
 #pragma warning restore 612, 618
         }
