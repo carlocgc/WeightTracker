@@ -72,7 +72,7 @@
                         <div>
                             <strong>@routine.Name</strong>
                             <span>By @owner</span>
-                            <span>@string.Join(", ", routine.Exercises.Select(item => $"{ExerciseCatalog.Find(item.ExerciseSlug)?.Name ?? item.ExerciseSlug} {item.Sets}x{item.Reps}"))</span>
+                            <span>@string.Join(", ", routine.Exercises.Select(item => RoutinesModel.Describe(item.ExerciseSlug, item.Sets, item.Reps)))</span>
                         </div>
                         <form method="post" asp-page-handler="Copy" asp-route-id="@routine.Id" data-submit-once>
                             <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use @routine.Name by @owner">Use</button>
@@ -99,7 +99,7 @@
                             <div>
                                 <strong>@template.Name</strong>
                                 <span>@template.Description</span>
-                                <span>@string.Join(", ", template.Items.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)!).Zip(template.Items, (exercise, item) => $"{exercise.Name} {item.Sets}x{item.Reps}{(exercise.IsCardio ? " min" : exercise.IsTimed ? " sec" : null)}"))</span>
+                                <span>@string.Join(", ", template.Items.Select(item => RoutinesModel.Describe(item.ExerciseSlug, item.Sets, item.Reps)))</span>
                             </div>
                             <form method="post" asp-page-handler="Template" asp-route-slug="@template.Slug" data-submit-once>
                                 <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use the @template.Name template">Use</button>

@@ -75,4 +75,10 @@ public sealed class RoutinesModel(RoutineService routineService) : PageModel
         StatusMessage = "Routine deleted.";
         return RedirectToPage();
     }
+
+    public static string Describe(string slug, int sets, int reps)
+    {
+        var exercise = ExerciseCatalog.Find(slug);
+        return $"{exercise?.Name ?? slug} {sets}x{reps}{(exercise?.IsCardio == true ? " min" : exercise?.IsTimed == true ? " sec" : null)}";
+    }
 }
