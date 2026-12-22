@@ -130,6 +130,11 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M27 Exercise cards: `feature/exercise-cards`
 - [x] The Progress list on Workouts is a grid of cards with a small animation. The whole card opens the exercise.
 
+### M28 Women's celebrity workouts: `feature/womens-celebrity-workouts`
+- [x] Kim Kardashian, Gal Gadot, Jennifer Lopez, Jessica Biel, Jessica Alba and Carrie Underwood, on the same terms as M26.
+- Skipped: Brie Larson, whose published numbers come from a YouTuber. Florence Pugh, Scarlett Johansson, Marilyn Monroe and Kate Upton, because no complete sets and reps were found.
+- Sources: [Kardashian](https://www.girlfriend.com.au/kim-kardashian-butt-workout), [Gadot](https://www.t3.com/how-to/gal-gadots-wonder-woman-1984-arm-workout), [Lopez](https://www.tomsguide.com/news/i-just-tried-jlos-ab-workout-for-a-week-heres-what-happened), [Biel](https://www.tomsguide.com/wellness/workouts/i-tried-the-4-move-dumbbell-workout-jessica-biel-never-skips-for-full-body-strength-heres-what-happened), [Alba](https://www.tomsguide.com/news/i-just-did-jessica-albas-full-body-workout-and-its-no-joke), [Underwood](https://www.tomsguide.com/news/carrie-underwood-leg-workout).
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
