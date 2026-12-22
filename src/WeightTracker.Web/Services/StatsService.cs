@@ -29,6 +29,7 @@ public static class StatsService
     private const int PaceWeeks = 52;
     private const int ConsistencyDays = 30;
     private const int MinimumWeekdaySamples = 3;
+    private const int YearBaselineSlackDays = 30;
 
     public static WeightStats Build(
         IEnumerable<WeightEntry> source,
@@ -43,7 +44,8 @@ public static class StatsService
         }
 
         var latest = entries[^1];
-        var yearBaseline = entries.LastOrDefault(entry => entry.EntryDate <= today.AddDays(-365));
+        var yearBaseline = entries.SkipLast(1).LastOrDefault(entry => entry.EntryDate <= today.AddDays(-365)
+            && entry.EntryDate >= today.AddDays(-365 - YearBaselineSlackDays));
         var (currentStreak, longestStreak) = Streaks(entries, today);
         var heightM = heightCm / 100m;
 
