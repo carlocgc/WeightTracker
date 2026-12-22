@@ -26,8 +26,8 @@ so merge them in order. Nothing merges until the owner has tested it.
   to the retention count, manual ones never are; file names outside the backup list return 404.
 
 ### M2 Accounts: `feature/user-accounts`
-- [ ] `User`, `ICurrentUser`, `UserService`; `UserId` on weights and settings; query filters.
-- [ ] `/Setup`, `/Login`, `/Logout`, `/Users` (admin), `/Settings` (unit, week start, time zone, password).
+- [x] `User`, `ICurrentUser`, `UserService`; `UserId` on weights and settings; query filters.
+- [x] `/Setup`, `/Login`, `/Logout`, `/Users` (admin), `/Settings` (unit, week start, time zone, password).
 - Accept: every page needs a login except setup, login and error; one user can't read or change another's data;
   deleting a user or changing a password ends their sessions; existing weights belong to the first admin.
 

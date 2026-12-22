@@ -729,7 +729,7 @@ public sealed class DashboardPageTests
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<WeightTrackerDbContext>();
-            return await db.AppSettings.AsNoTracking().SingleAsync(settings => settings.Id == AppSettings.SingletonId);
+            return await db.AppSettings.AsNoTracking().SingleAsync();
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -742,6 +742,7 @@ public sealed class DashboardPageTests
                 services.RemoveAll<IClock>();
                 services.AddDbContext<WeightTrackerDbContext>(options => options.UseSqlite(_connection));
                 services.AddSingleton<IClock>(new FixedClock(_utcNow));
+                services.SignInAsFirstUser();
             });
         }
 

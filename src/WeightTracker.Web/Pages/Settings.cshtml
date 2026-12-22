@@ -1,0 +1,57 @@
+@page
+@using WeightTracker.Web.Services
+@model SettingsModel
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header>
+        <p class="eyebrow">WeightTracker</p>
+        <h1>Settings</h1>
+    </header>
+
+    <section class="panel" aria-label="Preferences">
+        <div class="section-heading">
+            <h2>Preferences</h2>
+        </div>
+        <form method="post" class="form-grid">
+            <label>Weight unit
+                <select class="text-input" asp-for="DisplayUnit">
+                    <option value="kg">Kilograms (kg)</option>
+                    <option value="lb">Pounds (lb)</option>
+                </select>
+            </label>
+            <label>Week starts on
+                <select class="text-input" asp-for="WeekStartsOn" asp-items="Html.GetEnumSelectList<DayOfWeek>()"></select>
+            </label>
+            <label>Time zone
+                <select class="text-input" asp-for="TimeZoneId" asp-items="Model.TimeZones"></select>
+            </label>
+            <button type="submit" class="primary-action">Save</button>
+        </form>
+    </section>
+
+    <section class="panel" aria-label="Password">
+        <div class="section-heading">
+            <h2>Password</h2>
+            <span>Logged in as @User.Identity?.Name</span>
+        </div>
+        <form method="post" class="form-grid" asp-page-handler="Password">
+            <input type="hidden" name="username" autocomplete="username" value="@User.Identity?.Name" />
+            <label>Current password
+                <input class="text-input" asp-for="CurrentPassword" type="password" autocomplete="current-password" required />
+            </label>
+            <label>New password (at least @UserService.MinimumPasswordLength characters)
+                <input class="text-input" asp-for="NewPassword" type="password" autocomplete="new-password"
+                       minlength="@UserService.MinimumPasswordLength" required />
+            </label>
+            <label>Repeat new password
+                <input class="text-input" asp-for="ConfirmPassword" type="password" autocomplete="new-password" required />
+            </label>
+            <button type="submit" class="primary-action">Change password</button>
+        </form>
+    </section>
+</div>

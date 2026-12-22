@@ -1,12 +1,70 @@
+using System.Globalization;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using WeightTracker.Web.Data;
+using WeightTracker.Web.Pages;
 using WeightTracker.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AllowAnonymousToPage("/Login");
+    options.Conventions.AllowAnonymousToPage("/Setup");
+    options.Conventions.AllowAnonymousToPage("/Error");
+    options.Conventions.AuthorizePage("/Backups", UserService.AdminRole);
+    options.Conventions.AuthorizePage("/Users", UserService.AdminRole);
+});
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "WeightTracker.Auth";
+        options.LoginPath = "/Login";
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var userService = context.HttpContext.RequestServices.GetRequiredService<UserService>();
+            var isValid = int.TryParse(
+                    context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier),
+                    CultureInfo.InvariantCulture,
+                    out var userId)
+                && await userService.IsSessionValidAsync(
+                    userId,
+                    context.Principal.FindFirstValue(UserService.StampClaim),
+                    context.HttpContext.RequestAborted);
+            if (!isValid)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+            }
+        };
+    });
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(UserService.AdminRole, policy => policy.RequireRole(UserService.AdminRole));
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // shortcut: behind a reverse proxy everyone shares one address, so the limit is shared too. Forward client IPs if that bites.
+    options.AddPolicy(LoginModel.RateLimitPolicy, context => HttpMethods.IsPost(context.Request.Method)
+        ? RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) })
+        : RateLimitPartition.GetNoLimiter("reads"));
+});
+builder.Services.AddHttpContextAccessor();
 var connectionString = builder.Configuration["ConnectionStrings:WeightTracker"];
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -24,8 +82,10 @@ builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(dataProtectionKeyDirectory);
 builder.Services.AddDbContext<WeightTrackerDbContext>(options =>
     options.UseSqlite(connectionString));
+builder.Services.AddSingleton<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<SettingsService>();
-builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddSingleton<IClock, WeightTracker.Web.Services.SystemClock>();
 builder.Services.AddScoped<ILocalDateProvider, LocalDateProvider>();
 builder.Services.AddScoped<WeightEntryService>();
 builder.Services.AddScoped<WeightDataService>();
@@ -48,6 +108,8 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapRazorPages();

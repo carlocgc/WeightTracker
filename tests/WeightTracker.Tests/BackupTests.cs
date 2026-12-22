@@ -31,6 +31,9 @@ public sealed class BackupTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<WeightTrackerDbContext>();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         Assert.Equal(82.5m, (await db.WeightEntries.SingleAsync()).WeightKg);
+        Assert.Equal(80m, (await db.AppSettings.SingleAsync()).GoalWeightKg);
+        var backup = Assert.Single(scope.ServiceProvider.GetRequiredService<BackupService>().List());
+        Assert.Equal(BackupKind.Upgrade, backup.Kind);
     }
 
     [Fact]
@@ -183,6 +186,7 @@ public sealed class BackupTests : IDisposable
             {
                 services.RemoveAll<IClock>();
                 services.AddSingleton<IClock>(_clock);
+                services.SignInAsFirstUser();
                 if (removeScheduler)
                 {
                     services.Remove(services.Single(service => service.ImplementationType == typeof(BackupScheduler)));
