@@ -4,20 +4,22 @@
     ViewData["Title"] = "Exercises";
 }
 
-<div class="page">
+<div class="page" data-exercise-filter>
     <header>
         <p class="eyebrow">Workouts</p>
         <h1>Exercises</h1>
     </header>
 
+    <partial name="_ExerciseFilter" />
+
     @foreach (var group in ExerciseCatalog.All.GroupBy(exercise => exercise.Muscle))
     {
-        <section aria-label="@group.Key">
+        <section aria-label="@group.Key" data-filter-group>
             <h2 class="group-heading">@group.Key</h2>
             <div class="exercise-grid">
                 @foreach (var exercise in group)
                 {
-                    <article class="panel" id="@exercise.Slug">
+                    <article class="panel" id="@exercise.Slug" data-filter-item="@exercise.Name @exercise.Muscle @exercise.Equipment" data-muscle="@exercise.Muscle">
                         @Html.Raw(ExerciseAnimation.Render(exercise.Motion, exercise.Name))
                         <h3>@exercise.Name</h3>
                         <span class="muted">@exercise.Equipment</span>
@@ -33,3 +35,7 @@
         </section>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/exercises.js" asp-append-version="true"></script>
+}

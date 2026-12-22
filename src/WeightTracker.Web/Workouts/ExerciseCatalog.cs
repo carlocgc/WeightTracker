@@ -1,3 +1,5 @@
+using WeightTracker.Web.Services;
+
 namespace WeightTracker.Web.Workouts;
 
 /// <param name="Slug">Stored in routines and workouts. Never change or remove one that has been released.</param>
@@ -17,6 +19,15 @@ public sealed record Exercise(
 
     /// <summary>Logged as minutes, distance and calories rather than weight and reps.</summary>
     public bool IsCardio => Muscle == CardioGroup;
+
+    /// <summary>What the reps of a planned set count.</summary>
+    public string RepsLabel => IsCardio ? "Minutes" : "Reps";
+
+    public int DefaultSets => IsCardio ? 1 : 3;
+
+    public int DefaultReps => IsCardio ? 20 : 8;
+
+    public int MaximumReps => IsCardio ? RoutineService.MaximumMinutes : RoutineService.MaximumReps;
 }
 
 public static class ExerciseCatalog

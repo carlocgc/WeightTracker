@@ -33,7 +33,6 @@ public sealed class WorkoutService(
     private const int MaximumSetsPerExercise = 20;
     private const int MaximumDistance = 1000;
     private const int MaximumCalories = 10000;
-    private const int DefaultCardioMinutes = 20;
     private const int MinimumYear = 1900;
 
     public Task<List<Workout>> ListRecentAsync(int count, CancellationToken cancellationToken = default) =>
@@ -175,8 +174,7 @@ public sealed class WorkoutService(
         if (last is null)
         {
             var position = workout.Sets.Select(set => set.Position).DefaultIfEmpty(-1).Max() + 1;
-            var (sets, reps) = exercise.IsCardio ? (1, DefaultCardioMinutes) : (3, 8);
-            await PlanAsync(workout, slug!, position, sets, reps, cancellationToken);
+            await PlanAsync(workout, slug!, position, exercise.DefaultSets, exercise.DefaultReps, cancellationToken);
         }
         else if (last.SetNumber < MaximumSetsPerExercise)
         {

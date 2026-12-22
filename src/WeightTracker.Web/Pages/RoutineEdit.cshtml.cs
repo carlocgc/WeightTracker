@@ -23,7 +23,7 @@ public sealed class RoutineEditModel(RoutineService routineService) : PageModel
     [BindProperty]
     public List<int> Reps { get; set; } = [];
 
-    public IReadOnlyList<RoutineItem> Items { get; private set; } = [new(string.Empty, 3, 8)];
+    public IReadOnlyList<RoutineItem> Items { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {

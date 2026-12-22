@@ -100,7 +100,7 @@ public sealed class RoutineService(WeightTrackerDbContext db)
 
         return items.Any(item => item.Sets is < 1 or > MaximumSets
                 || item.Reps < 1
-                || item.Reps > (ExerciseCatalog.Find(item.ExerciseSlug)!.IsCardio ? MaximumMinutes : MaximumReps))
+                || item.Reps > ExerciseCatalog.Find(item.ExerciseSlug)!.MaximumReps)
             ? $"Use 1 to {MaximumSets} sets and 1 to {MaximumReps} reps, or up to {MaximumMinutes} minutes for cardio."
             : null;
     }

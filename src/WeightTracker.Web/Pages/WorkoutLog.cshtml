@@ -177,21 +177,8 @@
     }
 
     <section class="panel" aria-label="Add an exercise">
-        <div class="row-actions">
-            <select class="text-input" aria-label="Exercise to add" data-add-exercise>
-                <option value="">Choose an exercise</option>
-                @foreach (var group in ExerciseCatalog.All.GroupBy(exercise => exercise.Muscle))
-                {
-                    <optgroup label="@group.Key">
-                        @foreach (var exercise in group)
-                        {
-                            <option value="@exercise.Slug">@exercise.Name</option>
-                        }
-                    </optgroup>
-                }
-            </select>
-            <button type="submit" class="secondary-action secondary-action--neutral" name="slug" value="" asp-page-handler="Add" asp-route-id="@Model.Id" data-add-exercise-submit>Add exercise</button>
-        </div>
+        <button type="button" class="secondary-action secondary-action--neutral" data-add-exercise>Add exercise</button>
+        <button type="submit" hidden name="slug" asp-page-handler="Add" asp-route-id="@Model.Id" data-add-exercise-submit>Add</button>
     </section>
 
     <div class="workout-footer">
@@ -199,6 +186,8 @@
         <button type="submit" class="primary-action">Finish</button>
     </div>
 </form>
+
+<partial name="_ExercisePicker" />
 
 @section Scripts {
     <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
@@ -211,10 +200,11 @@
         let saving = null;
         let leaving = false;
 
-        document.querySelector('[data-add-exercise]').addEventListener('change', (event) => {
-            event.stopPropagation();
-            document.querySelector('[data-add-exercise-submit]').value = event.target.value;
-        });
+        document.querySelector('[data-add-exercise]').addEventListener('click', () => pickExercise((exercise) => {
+            const submit = document.querySelector('[data-add-exercise-submit]');
+            submit.value = exercise.slug;
+            submit.click();
+        }));
 
         // Sends one set, so a page left open elsewhere can't undo other changes
         // and one bad value can't hold up the rest. Resolves to an error message, or null.
