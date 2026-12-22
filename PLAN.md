@@ -97,6 +97,11 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] 18 more exercises, including decline and incline presses, flies, chin-ups, upright rows, face pulls and more leg and arm machines.
 - Skipped: planks and carries, because sets are logged as weight and reps, not time or distance. Shrugs, because the figure's shoulders can't lift.
 
+### M21 Login hardening: `feature/login-hardening`
+- [x] Login attempts are limited per user name as well as per address, so spreading them over many addresses doesn't help.
+- [x] Creating the admin account needs a code from the log, except in Development.
+- Decision: the limit is temporary and in memory, so nobody can be locked out for good.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

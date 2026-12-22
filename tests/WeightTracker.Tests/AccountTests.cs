@@ -70,6 +70,33 @@ public sealed class AccountTests
     }
 
     [Fact]
+    public async Task Setup_NeedsTheLoggedCodeOutsideDevelopment()
+    {
+        using var app = new AccountTestApp();
+        using var production = app.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var browser = production.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Task<HttpResponseMessage> SetUpAsync(string code) => app.PostAsync(browser, "/Setup", "/Setup",
+            ("Code", code), ("UserName", "owner"), ("Password", Password), ("ConfirmPassword", Password));
+
+        Assert.Equal(HttpStatusCode.OK, (await SetUpAsync("")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SetUpAsync("ABCDEFGHJKMN")).StatusCode);
+        Assert.Contains("Create the admin account", await browser.GetStringAsync("/Setup"));
+
+        var code = production.Services.GetRequiredService<SetupCode>().Value;
+        Assert.Equal(HttpStatusCode.Redirect, (await SetUpAsync($" {code.ToLowerInvariant()} ")).StatusCode);
+    }
+
+    [Fact]
+    public void LoginLimiter_LimitsEachNameSeparately()
+    {
+        using var limiter = new LoginLimiter();
+
+        Assert.All(Enumerable.Range(0, LoginLimiter.MaximumAttempts), _ => Assert.True(limiter.TryAttempt("Owner")));
+        Assert.False(limiter.TryAttempt(" owner "));
+        Assert.True(limiter.TryAttempt("sam"));
+    }
+
+    [Fact]
     public async Task Login_IsRateLimited()
     {
         await using var app = new AccountTestApp();

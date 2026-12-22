@@ -45,15 +45,15 @@ Delete all removes weight entries only and requires exact `DELETE` confirmation.
 
 ## Accounts
 
-The first visit asks you to create the admin account. Do this straight after installing or upgrading, because whoever gets there first becomes the admin. Weights recorded before accounts existed belong to that account.
+The first visit asks you to create the admin account. It needs the setup code, which the app writes to its log each time it starts until the account exists (`docker logs weighttracker`, or **Logs** in Unraid). Running in Development doesn't ask for one. Weights recorded before accounts existed belong to that account.
 
 There is no public sign-up. Admins add users, set their passwords and delete them on the Users page. Deleting a user also deletes everything they recorded. The first admin can't be deleted. Admins can also download backups, which contain every user's data.
 
-Login attempts are limited to 10 a minute per address. Behind a reverse proxy, all visitors share the proxy's address unless you forward client addresses.
+Login attempts are limited to 10 every 15 minutes per user name, from any address, and 10 a minute per address. Someone guessing at your user name can therefore stop you logging in for a while, but devices already logged in keep working, and restarting the app clears the limit. Behind a reverse proxy, all visitors share the proxy's address unless you forward client addresses.
 
 If you serve the app over HTTPS through a proxy, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so login cookies are marked secure. Only do this when the app can be reached solely through that proxy.
 
-If the first admin's password is lost and no other admin can reset it, stop the app, back up the database, and run this against it. The next visit then offers setup again:
+If the first admin's password is lost and no other admin can reset it, stop the app, back up the database, and run this against it. The next visit then offers setup again, with a new code in the log:
 
 ```sql
 UPDATE Users SET PasswordHash = '' WHERE Id = 1;

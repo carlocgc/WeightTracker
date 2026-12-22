@@ -14,6 +14,12 @@
     </header>
     <p class="dialog-copy">Any weights already recorded will belong to this account. You can add other users afterwards.</p>
     <form method="post" class="form-grid">
+        @if (Model.IsCodeRequired)
+        {
+            <label>Setup code (in the app or container log)
+                <input class="text-input" asp-for="Code" autocomplete="off" autocapitalize="characters" required />
+            </label>
+        }
         <label>User name
             <input class="text-input" asp-for="UserName" autocomplete="username" autocapitalize="none" required autofocus />
         </label>

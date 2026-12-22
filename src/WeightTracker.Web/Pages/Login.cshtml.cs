@@ -7,7 +7,7 @@ using WeightTracker.Web.Services;
 namespace WeightTracker.Web.Pages;
 
 [EnableRateLimiting(RateLimitPolicy)]
-public sealed class LoginModel(UserService userService) : PageModel
+public sealed class LoginModel(UserService userService, LoginLimiter loginLimiter) : PageModel
 {
     public const string RateLimitPolicy = "login";
 
@@ -25,6 +25,13 @@ public sealed class LoginModel(UserService userService) : PageModel
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        if (!loginLimiter.TryAttempt(UserName))
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            ModelState.AddModelError(string.Empty, $"Too many attempts for this user name. Try again in {LoginLimiter.Window.TotalMinutes} minutes.");
+            return Page();
+        }
+
         var user = await userService.AuthenticateAsync(UserName, Password, cancellationToken);
         if (user is null)
         {
