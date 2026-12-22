@@ -150,6 +150,10 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M33 Public routines: `feature/public-routines`
 - [x] `Routine.IsPublic`, off by default. Others see a public routine with its owner's name and can only copy it. Copies are private and independent.
 
+### M34 Workout stats: `feature/workout-stats`
+- [x] Stats has Weight (`/Stats`) and Workouts (`/Stats/Workouts`) tabs.
+- [x] Muscle map: `MuscleMap` lists each exercise's main (1 set) and helping (half a set) muscles, and a test fails if a new exercise is missing. Red is under 5 sets a week, amber 5 to 10, green 10 or more, averaged since the first workout if that is later than the period's start.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
