@@ -14,7 +14,14 @@
             <p class="eyebrow">Progress</p>
             <h1>@Model.Exercise.Name</h1>
         </div>
-        <a class="secondary-action secondary-action--neutral action-button" asp-page="/Workouts">All workouts</a>
+        @if (Model.WorkoutId is { } workoutId)
+        {
+            <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@workoutId" asp-fragment="@Model.Exercise.Slug">Back to workout</a>
+        }
+        else
+        {
+            <a class="secondary-action secondary-action--neutral action-button" asp-page="/Workouts">All workouts</a>
+        }
     </header>
 
     @if (!Model.Progress.HasSets)

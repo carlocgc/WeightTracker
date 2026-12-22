@@ -186,6 +186,25 @@ public sealed class WorkoutTests : IDisposable
     }
 
     [Fact]
+    public async Task Progress_SurvivesDeletingTheRoutineAndSpansRoutines()
+    {
+        using var db = _fixture.CreateDbContext();
+        var routines = new RoutineService(db);
+        var service = Service(db);
+        foreach (var name in new[] { "Push", "Full body" })
+        {
+            var routine = (await routines.SaveAsync(null, name, [new("bench-press", 1, 8)])).Routine!;
+            var workout = (await service.StartAsync(routine.Id))!;
+            Assert.Null(await service.SaveAsync(workout.Id, null, [new SetInput { Id = workout.Sets[0].Id, Weight = 60, Reps = 8, Done = true }]));
+            Assert.True(await routines.DeleteAsync(routine.Id));
+        }
+
+        using var readDb = _fixture.CreateDbContext();
+        Assert.Empty(readDb.Routines);
+        Assert.Equal(2, (await Service(readDb).GetPerformedSetsAsync())["bench-press"].Count());
+    }
+
+    [Fact]
     public async Task RemoveSet_RenumbersThatExerciseOnly()
     {
         using var db = _fixture.CreateDbContext();
