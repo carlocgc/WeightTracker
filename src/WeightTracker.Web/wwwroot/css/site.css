@@ -1031,17 +1031,78 @@ details summary {
   font-size: 0.82rem;
 }
 
-.routine-row {
-  align-items: flex-end;
+.routine-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.routine-row__exercise {
-  flex: 1 1 260px;
-  text-align: left;
+.routine-cards:has(li) + .empty-state {
+  display: none;
 }
 
-.routine-row label {
-  width: 76px;
+.routine-cards li {
+  display: grid;
+  grid-template: "demo name remove" auto "demo actions actions" auto "numbers numbers numbers" auto / 72px 1fr auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.routine-cards__demo {
+  grid-area: demo;
+  min-height: 72px;
+}
+
+.routine-cards strong {
+  grid-area: name;
+}
+
+.routine-cards .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.routine-cards [data-remove] {
+  grid-area: remove;
+  color: var(--muted);
+  font-size: 1.3rem;
+}
+
+.routine-cards__actions {
+  grid-area: actions;
+  display: flex;
+  gap: 8px;
+}
+
+.routine-cards__actions .secondary-action {
+  min-height: 44px;
+}
+
+.routine-cards li:first-child [data-move-up],
+.routine-cards li:last-child [data-move-down] {
+  opacity: 0.35;
+}
+
+.routine-cards__numbers {
+  grid-area: numbers;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.routine-cards small {
+  text-transform: lowercase;
+}
+
+@media (min-width: 900px) {
+  .routine-cards li {
+    grid-template: "demo name numbers actions remove" auto / 72px 1fr 340px auto auto;
+  }
 }
 
 .start-actions {

@@ -109,7 +109,7 @@ public sealed class AccountTests
 
         foreach (var path in new[]
         {
-            "/", "/Stats", "/Workouts", created.Headers.Location!.OriginalString, "/Progress/bench-press", "/Routines", "/RoutineEdit",
+            "/", "/Stats", "/Workouts", created.Headers.Location!.OriginalString, "/Progress/bench-press", "/Routines", "/RoutineEdit", "/RoutineEdit/1",
             "/Exercises", "/Settings", "/Users", "/Backups", "/Error",
         })
         {
@@ -123,6 +123,18 @@ public sealed class AccountTests
             Assert.All(Regex.Matches(html, "<script(?![^>]*\\ssrc=)[^>]*>"), script =>
                 Assert.Contains($"nonce=\"{nonce}\"", WebUtility.HtmlDecode(script.Value)));
         }
+    }
+
+    [Fact]
+    public async Task ExerciseDemo_ReturnsOneAnimation()
+    {
+        using var app = new AccountTestApp();
+        using var browser = app.Browser();
+        await app.SetUpAdminAsync(browser);
+
+        Assert.StartsWith("<svg", await browser.GetStringAsync("/Exercises?handler=Demo&slug=plank"));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/Exercises?handler=Demo&slug=unknown")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/Exercises?handler=Demo")).StatusCode);
     }
 
     [Fact]
