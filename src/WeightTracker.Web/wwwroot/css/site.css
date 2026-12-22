@@ -956,7 +956,7 @@ details summary {
   color: var(--muted);
 }
 
-.session-rows li {
+.row-list.session-rows li {
   flex-wrap: nowrap;
 }
 
