@@ -34,6 +34,24 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public async Task Startup_IgnoresMigrationLockLeftByKilledProcess()
+    {
+        CreateUnversionedDatabase();
+        using (var connection = new SqliteConnection($"Data Source={DatabasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE \"__EFMigrationsLock\" (\"Id\" INTEGER NOT NULL PRIMARY KEY, \"Timestamp\" TEXT NOT NULL); INSERT INTO \"__EFMigrationsLock\" VALUES (1, '2026-01-01');";
+            command.ExecuteNonQuery();
+        }
+
+        await using var app = CreateApp();
+        var response = await app.CreateClient().GetAsync("/").WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Create_WritesReadableCopyOfCurrentData()
     {
         CreateUnversionedDatabase();
@@ -66,8 +84,15 @@ public sealed class BackupTests : IDisposable
         await backups.CreateAsync(BackupKind.Manual);
 
         Assert.NotNull(await backups.RunScheduledAsync());
+        var abandoned = Path.Combine(backups.DirectoryPath!, "weighttracker-old.tmp");
+        await File.WriteAllTextAsync(abandoned, "partial");
+        File.SetLastWriteTimeUtc(abandoned, DateTime.UtcNow.AddDays(-2));
         _clock.UtcNow = _clock.UtcNow.AddHours(23);
         Assert.Null(await backups.RunScheduledAsync());
+
+        _clock.UtcNow = _clock.UtcNow.AddHours(1).AddSeconds(-1);
+        Assert.NotNull(await backups.RunScheduledAsync());
+        Assert.False(File.Exists(abandoned));
 
         for (var day = 0; day < 3; day++)
         {
