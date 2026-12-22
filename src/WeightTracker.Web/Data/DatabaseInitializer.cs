@@ -35,9 +35,10 @@ public static class DatabaseInitializer
         EnsureSqliteDirectory(db, environment);
         await MigrateAsync(db, scope.ServiceProvider.GetRequiredService<BackupService>(), cancellationToken);
 
-        if (!await db.AppSettings.AnyAsync(settings => settings.Id == AppSettings.SingletonId, cancellationToken))
+        if (!await db.AppSettings.IgnoreQueryFilters().AnyAsync(settings => settings.UserId == User.FirstUserId, cancellationToken)
+            && await db.Users.AnyAsync(user => user.Id == User.FirstUserId, cancellationToken))
         {
-            db.AppSettings.Add(new AppSettings());
+            db.AppSettings.Add(new AppSettings { UserId = User.FirstUserId });
             await db.SaveChangesAsync(cancellationToken);
         }
     }

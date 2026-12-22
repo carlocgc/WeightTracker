@@ -15,7 +15,7 @@ public sealed class SettingsServiceTests
 
         var settings = await service.GetAsync();
 
-        Assert.Equal(AppSettings.SingletonId, settings.Id);
+        Assert.Equal(User.FirstUserId, settings.UserId);
         Assert.Equal("kg", settings.DisplayUnit);
         Assert.Equal("dark", settings.Theme);
         Assert.Equal(DayOfWeek.Monday, settings.WeekStartsOn);

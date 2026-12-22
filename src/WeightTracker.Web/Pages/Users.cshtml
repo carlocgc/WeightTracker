@@ -1,0 +1,65 @@
+@page
+@using WeightTracker.Web.Services
+@model UsersModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<partial name="_PageMessages" model="Model.StatusMessage" />
+
+<div class="page">
+    <header>
+        <p class="eyebrow">WeightTracker</p>
+        <h1>Users</h1>
+    </header>
+
+    <section class="panel" aria-label="Accounts">
+        <div class="section-heading">
+            <h2>Accounts</h2>
+            <span>Each user sees only their own data</span>
+        </div>
+        <ul class="row-list">
+            @foreach (var user in Model.Users)
+            {
+                <li>
+                    <div>
+                        <strong>@user.UserName</strong>
+                        <span>@(user.IsAdmin ? "Admin" : "User")@(user.Id == Model.CurrentUserId ? ", you" : null)</span>
+                    </div>
+                    @if (user.Id != Model.CurrentUserId)
+                    {
+                        <div class="row-actions">
+                            <form method="post" class="row-actions" asp-page-handler="ResetPassword" asp-route-id="@user.Id">
+                                <input class="text-input" type="password" name="Password" autocomplete="new-password"
+                                       minlength="@UserService.MinimumPasswordLength" required
+                                       placeholder="New password" aria-label="New password for @user.UserName" />
+                                <button type="submit" class="secondary-action secondary-action--neutral">Set password</button>
+                            </form>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@user.Id"
+                                  onsubmit="return confirm('Delete this user and everything they recorded?');">
+                                <button type="submit" class="secondary-action" aria-label="Delete @user.UserName">Delete</button>
+                            </form>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="panel" aria-label="Add a user">
+        <div class="section-heading">
+            <h2>Add a user</h2>
+        </div>
+        <form method="post" class="form-grid" asp-page-handler="Create">
+            <label>User name
+                <input class="text-input" asp-for="UserName" autocomplete="off" autocapitalize="none" required />
+            </label>
+            <label>Password (at least @UserService.MinimumPasswordLength characters)
+                <input class="text-input" asp-for="Password" type="password" autocomplete="new-password"
+                       minlength="@UserService.MinimumPasswordLength" required />
+            </label>
+            <label class="check-label"><input asp-for="IsAdmin" /> Can manage users and backups</label>
+            <button type="submit" class="primary-action">Add user</button>
+        </form>
+    </section>
+</div>

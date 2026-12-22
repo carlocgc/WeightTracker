@@ -20,7 +20,7 @@
 </p>
 
 > **Warning**
-> Do not expose WeightTracker directly to the internet. The app has no authenticated users or authorization boundary, and a dedicated security review has not been completed. Run it only locally, on trusted networks, or behind access-controlled infrastructure.
+> Do not expose WeightTracker directly to the internet. It requires a login, but a dedicated security review has not been completed. Run it only locally, on trusted networks, or behind access-controlled infrastructure.
 
 ## Features
 
@@ -29,6 +29,7 @@
 - Recent history and aggregate metrics.
 - CSV export/import for weight entries.
 - Guarded delete-all flow for weight data.
+- Separate password-protected accounts, each with its own data and settings.
 - Automatic and manual database backups.
 - SQLite persistence and Docker support.
 
@@ -37,6 +38,22 @@
 CSV export downloads recorded weights as `entry_date`, `weight_kg`, and `note` columns. CSV import accepts the same columns, validates the full file before writing, and updates existing entries by `entry_date`.
 
 Delete all removes weight entries only and requires exact `DELETE` confirmation.
+
+## Accounts
+
+The first visit asks you to create the admin account. Do this straight after installing or upgrading, because whoever gets there first becomes the admin. Weights recorded before accounts existed belong to that account.
+
+There is no public sign-up. Admins add users, set their passwords and delete them on the Users page. Deleting a user also deletes everything they recorded. Admins can also download backups, which contain every user's data.
+
+Login attempts are limited to 10 a minute per address. Behind a reverse proxy, all visitors share the proxy's address unless you forward client addresses.
+
+If you serve the app over HTTPS through a proxy, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so login cookies are marked secure. Only do this when the app can be reached solely through that proxy.
+
+If the first admin's password is lost and no other admin can reset it, stop the app, back up the database, and run this against it. The next visit then offers setup again:
+
+```sql
+UPDATE Users SET PasswordHash = '' WHERE Id = 1;
+```
 
 ## Backups
 

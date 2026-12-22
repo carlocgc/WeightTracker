@@ -19,8 +19,7 @@ namespace WeightTracker.Web.Migrations
 
             modelBuilder.Entity("WeightTracker.Web.Models.AppSettings", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("DisplayUnit")
@@ -45,9 +44,54 @@ namespace WeightTracker.Web.Migrations
                     b.Property<int>("WeekStartsOn")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId");
 
                     b.ToTable("AppSettings");
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserName")
+                        .IsUnique();
+
+                    b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAtUtc = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsAdmin = true,
+                            PasswordHash = "",
+                            SecurityStamp = "",
+                            UserName = "admin"
+                        });
                 });
 
             modelBuilder.Entity("WeightTracker.Web.Models.WeightEntry", b =>
@@ -69,19 +113,42 @@ namespace WeightTracker.Web.Migrations
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("WeightKg")
                         .HasPrecision(8, 3)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EntryDate")
+                    b.HasIndex("UserId", "EntryDate")
                         .IsUnique();
 
                     b.ToTable("WeightEntries", t =>
                         {
                             t.HasCheckConstraint("CK_WeightEntries_WeightKg_Valid", "CAST(WeightKg AS REAL) >= 0.1 AND CAST(WeightKg AS REAL) <= 1000 AND CAST(WeightKg AS REAL) = ROUND(CAST(WeightKg AS REAL), 3)");
                         });
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.AppSettings", b =>
+                {
+                    b.HasOne("WeightTracker.Web.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("WeightTracker.Web.Models.AppSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WeightTracker.Web.Models.WeightEntry", b =>
+                {
+                    b.HasOne("WeightTracker.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

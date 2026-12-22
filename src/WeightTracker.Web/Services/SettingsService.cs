@@ -11,13 +11,13 @@ public sealed class SettingsService(WeightTrackerDbContext db)
 
     public async Task<AppSettings> GetAsync(CancellationToken cancellationToken = default)
     {
-        var settings = await db.AppSettings.FindAsync([AppSettings.SingletonId], cancellationToken);
+        var settings = await db.AppSettings.SingleOrDefaultAsync(cancellationToken);
         if (settings is not null)
         {
             return settings;
         }
 
-        settings = new AppSettings();
+        settings = new AppSettings { UserId = db.CurrentUserId };
         db.AppSettings.Add(settings);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -54,13 +54,11 @@ public sealed class SettingsService(WeightTrackerDbContext db)
 
         _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
 
-        var settings = await db.AppSettings.SingleOrDefaultAsync(
-            item => item.Id == AppSettings.SingletonId,
-            cancellationToken);
+        var settings = await db.AppSettings.SingleOrDefaultAsync(cancellationToken);
 
         if (settings is null)
         {
-            settings = new AppSettings();
+            settings = new AppSettings { UserId = db.CurrentUserId };
             db.AppSettings.Add(settings);
         }
 

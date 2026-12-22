@@ -1,28 +1,74 @@
 using Microsoft.EntityFrameworkCore;
 using WeightTracker.Web.Models;
+using WeightTracker.Web.Services;
 
 namespace WeightTracker.Web.Data;
 
-public sealed class WeightTrackerDbContext(DbContextOptions<WeightTrackerDbContext> options) : DbContext(options)
+public sealed class WeightTrackerDbContext(
+    DbContextOptions<WeightTrackerDbContext> options,
+    ICurrentUser currentUser) : DbContext(options)
 {
+    public DbSet<User> Users { get; set; }
+
     public DbSet<WeightEntry> WeightEntries { get; set; }
 
     public DbSet<AppSettings> AppSettings { get; set; }
 
+    // Query filters read this property for each query, so they follow the signed-in user.
+    public int CurrentUserId => currentUser.UserId;
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        AssignOwner();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        AssignOwner();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void AssignOwner()
+    {
+        foreach (var entry in ChangeTracker.Entries<IUserOwned>())
+        {
+            // A temporary value means the owner is a new user saved in this same call.
+            if (entry.State == EntityState.Added
+                && entry.Entity.UserId == 0
+                && !entry.Property(nameof(IUserOwned.UserId)).IsTemporary)
+            {
+                entry.Entity.UserId = CurrentUserId;
+            }
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.Property(user => user.UserName).HasMaxLength(User.MaximumNameLength).UseCollation("NOCASE");
+            entity.HasIndex(user => user.UserName).IsUnique();
+            entity.HasData(new User { Id = User.FirstUserId, UserName = "admin", IsAdmin = true });
+        });
+
         modelBuilder.Entity<WeightEntry>(entity =>
         {
+            entity.HasQueryFilter(weightEntry => weightEntry.UserId == CurrentUserId);
+            entity.HasOne<User>().WithMany().HasForeignKey(weightEntry => weightEntry.UserId);
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_WeightEntries_WeightKg_Valid",
                 "CAST(WeightKg AS REAL) >= 0.1 AND CAST(WeightKg AS REAL) <= 1000 AND CAST(WeightKg AS REAL) = ROUND(CAST(WeightKg AS REAL), 3)"));
-            entity.HasIndex(weightEntry => weightEntry.EntryDate).IsUnique();
+            entity.HasIndex(weightEntry => new { weightEntry.UserId, weightEntry.EntryDate }).IsUnique();
             entity.Property(weightEntry => weightEntry.WeightKg).HasPrecision(8, 3);
             entity.Property(weightEntry => weightEntry.Note).HasMaxLength(500);
         });
 
         modelBuilder.Entity<AppSettings>(entity =>
         {
+            entity.HasQueryFilter(settings => settings.UserId == CurrentUserId);
+            entity.HasKey(settings => settings.UserId);
+            entity.HasOne(settings => settings.User).WithOne().HasForeignKey<AppSettings>(settings => settings.UserId);
             entity.Property(settings => settings.DisplayUnit).HasMaxLength(2);
             entity.Property(settings => settings.GoalWeightKg).HasPrecision(8, 3);
             entity.Property(settings => settings.TimeZoneId).HasMaxLength(100);

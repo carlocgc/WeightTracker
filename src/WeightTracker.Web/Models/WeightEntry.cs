@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WeightTracker.Web.Models;
 
-public sealed class WeightEntry
+public sealed class WeightEntry : IUserOwned
 {
     public int Id { get; set; }
+
+    public int UserId { get; set; }
 
     public DateOnly EntryDate { get; set; }
 

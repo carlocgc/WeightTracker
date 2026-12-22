@@ -1,15 +1,26 @@
+@using WeightTracker.Web.Services
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
     (string Page, string Label)[] links =
     [
         ("/Index", "Dashboard"),
-        ("/Backups", "Backups"),
+        ("/Settings", "Settings"),
     ];
+    if (User.IsInRole(UserService.AdminRole))
+    {
+        links = [.. links, ("/Users", "Users"), ("/Backups", "Backups")];
+    }
 }
 
+@if (User.Identity?.IsAuthenticated == true)
+{
 <nav class="app-nav" aria-label="Main">
     @foreach (var link in links)
     {
         <a asp-page="@link.Page" aria-current="@(currentPage == link.Page ? "page" : null)">@link.Label</a>
     }
+    <form method="post" asp-page="/Logout">
+        <button type="submit">Log out</button>
+    </form>
 </nav>
+}
