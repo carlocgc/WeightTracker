@@ -10,27 +10,15 @@
 @functions {
     private async Task RenderRowAsync(RoutineItem item)
     {
-        var isCardio = ExerciseCatalog.Find(item.ExerciseSlug)?.IsCardio == true;
+        var exercise = ExerciseCatalog.Find(item.ExerciseSlug);
         <li class="routine-row">
-            <label>Exercise
-                <select class="text-input" name="Exercise" required>
-                    <option value="">Choose an exercise</option>
-                    @foreach (var group in ExerciseCatalog.All.GroupBy(exercise => exercise.Muscle))
-                    {
-                        <optgroup label="@group.Key">
-                            @foreach (var exercise in group)
-                            {
-                                <option value="@exercise.Slug" selected="@(exercise.Slug == item.ExerciseSlug)" data-cardio="@exercise.IsCardio">@exercise.Name</option>
-                            }
-                        </optgroup>
-                    }
-                </select>
-            </label>
+            <input type="hidden" name="Exercise" value="@item.ExerciseSlug" />
+            <button type="button" class="text-input routine-row__exercise" data-change-exercise>@(exercise?.Name ?? "Choose an exercise")</button>
             <label>Sets
                 <input class="text-input" type="number" name="Sets" min="1" max="@RoutineService.MaximumSets" value="@item.Sets" required />
             </label>
-            <label><span data-reps-label>@(isCardio ? "Minutes" : "Reps")</span>
-                <input class="text-input" type="number" name="Reps" min="1" max="@(isCardio ? RoutineService.MaximumMinutes : RoutineService.MaximumReps)" value="@item.Reps" required />
+            <label><span data-reps-label>@(exercise?.RepsLabel ?? "Reps")</span>
+                <input class="text-input" type="number" name="Reps" min="1" max="@(exercise?.MaximumReps ?? RoutineService.MaximumReps)" value="@item.Reps" required />
             </label>
             <div class="row-actions">
                 <button type="button" class="icon-button" data-move-up aria-label="Move up">&uarr;</button>
@@ -77,37 +65,36 @@
     </template>
 </div>
 
+<partial name="_ExercisePicker" />
+
 @section Scripts {
     <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         const rows = document.querySelector('[data-rows]');
         const template = document.querySelector('[data-row-template]');
 
-        document.querySelector('[data-add-row]').addEventListener('click', () => {
-            rows.append(template.content.cloneNode(true));
-            rows.lastElementChild.querySelector('select').focus();
-        });
-
-        // Cardio is planned in minutes. Swapping between the two kinds resets the numbers, as reps mean nothing in minutes.
-        rows.addEventListener('change', (event) => {
-            if (!event.target.matches('select')) {
-                return;
-            }
-
-            const row = event.target.closest('li');
-            const isCardio = event.target.selectedOptions[0].dataset.cardio === 'True';
+        // Swapping between reps and minutes resets the numbers, as one means nothing in the other.
+        function setExercise(row, exercise, isNew) {
+            row.querySelector('[name="Exercise"]').value = exercise.slug;
+            row.querySelector('[data-change-exercise]').textContent = exercise.name;
             const label = row.querySelector('[data-reps-label]');
-            const text = isCardio ? 'Minutes' : 'Reps';
-            if (label.textContent !== text) {
-                label.textContent = text;
-                row.querySelector('[name="Sets"]').value = isCardio ? 1 : 3;
-                row.querySelector('[name="Reps"]').value = isCardio ? 20 : 8;
-                row.querySelector('[name="Reps"]').max = isCardio ? @RoutineService.MaximumMinutes : @RoutineService.MaximumReps;
+            if (isNew || label.textContent !== exercise.repsLabel) {
+                label.textContent = exercise.repsLabel;
+                row.querySelector('[name="Sets"]').value = exercise.sets;
+                row.querySelector('[name="Reps"]').value = exercise.reps;
+                row.querySelector('[name="Reps"]').max = exercise.maximum;
             }
-        });
+        }
+
+        document.querySelector('[data-add-row]').addEventListener('click', () => pickExercise((exercise) => {
+            rows.append(template.content.cloneNode(true));
+            setExercise(rows.lastElementChild, exercise, true);
+        }));
 
         rows.addEventListener('click', (event) => {
             const row = event.target.closest('li');
-            if (event.target.closest('[data-remove]')) {
+            if (event.target.closest('[data-change-exercise]')) {
+                pickExercise((exercise) => setExercise(row, exercise, false));
+            } else if (event.target.closest('[data-remove]')) {
                 row.remove();
             } else if (event.target.closest('[data-move-up]')) {
                 row.previousElementSibling?.before(row);

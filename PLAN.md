@@ -107,6 +107,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] `RequireHttps=true` refuses plain HTTP and marks every cookie secure.
 - [x] README explains how to expose the app.
 
+### M23 Exercise picker: `feature/exercise-picker`
+- [x] Routines and workouts choose an exercise from a searchable list with muscle group buttons. The Exercises page has the same filter.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
