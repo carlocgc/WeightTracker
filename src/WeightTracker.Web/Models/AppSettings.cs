@@ -13,6 +13,8 @@ public sealed class AppSettings : IUserOwned
 
     public decimal? GoalWeightKg { get; set; }
 
+    public decimal? HeightCm { get; set; }
+
     public DayOfWeek WeekStartsOn { get; set; } = DayOfWeek.Monday;
 
     [StringLength(100)]

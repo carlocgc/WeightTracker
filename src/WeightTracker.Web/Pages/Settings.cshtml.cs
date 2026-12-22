@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -16,6 +17,10 @@ public sealed class SettingsModel(
 
     [BindProperty]
     public string DisplayUnit { get; set; } = "kg";
+
+    [BindProperty]
+    [Range(SettingsService.MinimumHeightCm, SettingsService.MaximumHeightCm)]
+    public decimal? HeightCm { get; set; }
 
     [BindProperty]
     public DayOfWeek WeekStartsOn { get; set; }
@@ -53,6 +58,7 @@ public sealed class SettingsModel(
                     TimeZoneId,
                     settings.Theme,
                     cancellationToken);
+                await settingsService.SetHeightAsync(HeightCm, cancellationToken);
                 StatusMessage = "Settings saved.";
                 return RedirectToPage();
             }
@@ -63,7 +69,7 @@ public sealed class SettingsModel(
         }
 
         ModelState.Clear();
-        ModelState.AddModelError(string.Empty, "Choose a unit, week start and time zone from the lists.");
+        ModelState.AddModelError(string.Empty, $"Choose a unit, week start and time zone from the lists, and a height from {SettingsService.MinimumHeightCm} to {SettingsService.MaximumHeightCm} cm.");
         await LoadAsync(cancellationToken);
         return Page();
     }
@@ -91,6 +97,7 @@ public sealed class SettingsModel(
     {
         var settings = await settingsService.GetAsync(cancellationToken);
         DisplayUnit = settings.DisplayUnit;
+        HeightCm = settings.HeightCm;
         WeekStartsOn = settings.WeekStartsOn;
         TimeZoneId = settings.TimeZoneId;
         TimeZones = TimeZoneInfo.GetSystemTimeZones()

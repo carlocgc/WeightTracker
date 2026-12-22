@@ -24,6 +24,10 @@
                     <option value="lb">Pounds (lb)</option>
                 </select>
             </label>
+            <label>Height in cm (optional, for BMI)
+                <input class="text-input" asp-for="HeightCm" type="number" step="0.1"
+                       min="@SettingsService.MinimumHeightCm" max="@SettingsService.MaximumHeightCm" />
+            </label>
             <label>Week starts on
                 <select class="text-input" asp-for="WeekStartsOn" asp-items="Html.GetEnumSelectList<DayOfWeek>()"></select>
             </label>

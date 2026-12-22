@@ -6,6 +6,9 @@ namespace WeightTracker.Web.Services;
 
 public sealed class SettingsService(WeightTrackerDbContext db)
 {
+    public const int MinimumHeightCm = 50;
+    public const int MaximumHeightCm = 272;
+
     private static readonly HashSet<string> ValidUnits = ["kg", "lb"];
     private static readonly HashSet<string> ValidThemes = ["dark", "light", "system"];
 
@@ -22,6 +25,18 @@ public sealed class SettingsService(WeightTrackerDbContext db)
         await db.SaveChangesAsync(cancellationToken);
 
         return settings;
+    }
+
+    public async Task SetHeightAsync(decimal? heightCm, CancellationToken cancellationToken = default)
+    {
+        if (heightCm is < MinimumHeightCm or > MaximumHeightCm)
+        {
+            throw new ArgumentOutOfRangeException(nameof(heightCm), "Height is out of range.");
+        }
+
+        var settings = await GetAsync(cancellationToken);
+        settings.HeightCm = heightCm.HasValue ? decimal.Round(heightCm.Value, 1) : null;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<AppSettings> UpdateAsync(

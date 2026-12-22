@@ -728,6 +728,10 @@ button:disabled {
   background: var(--surface-raised);
 }
 
+.page a:not(.action-button) {
+  color: var(--accent);
+}
+
 .page--narrow {
   max-width: 430px;
 }
@@ -757,6 +761,47 @@ button:disabled {
 
 .form-grid .primary-action {
   justify-self: start;
+}
+
+.chart-frame {
+  position: relative;
+  height: 240px;
+  margin-top: 10px;
+}
+
+.data-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table th {
+  color: var(--muted);
+}
+
+details summary {
+  margin-top: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.page .metric-strip,
+.page .insight-grid {
+  margin-top: 0;
 }
 
 .row-list {

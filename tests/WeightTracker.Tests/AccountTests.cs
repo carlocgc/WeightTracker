@@ -168,7 +168,7 @@ public sealed class AccountTests
         await app.PostAsync(admin, "/", "/?handler=Goal", ("GoalWeight", "80"));
 
         await app.PostAsync(
-            admin, "/Settings", "/Settings", ("DisplayUnit", "lb"), ("WeekStartsOn", "Sunday"), ("TimeZoneId", "Europe/London"));
+            admin, "/Settings", "/Settings", ("HeightCm", "180.5"), ("DisplayUnit", "lb"), ("WeekStartsOn", "Sunday"), ("TimeZoneId", "Europe/London"));
         var rejected = await app.PostAsync(
             admin, "/Settings", "/Settings", ("DisplayUnit", "stone"), ("WeekStartsOn", "Monday"), ("TimeZoneId", "Nowhere"));
 
@@ -178,6 +178,10 @@ public sealed class AccountTests
             .AppSettings.IgnoreQueryFilters().SingleAsync();
         Assert.Equal(("lb", DayOfWeek.Sunday, "Europe/London"), (settings.DisplayUnit, settings.WeekStartsOn, settings.TimeZoneId));
         Assert.Equal(80m, settings.GoalWeightKg);
+        Assert.Equal(180.5m, settings.HeightCm);
+        Assert.Contains("Record a weight", await admin.GetStringAsync("/Stats"));
+        await app.PostAsync(admin, "/", "/", ("EntryDate", "2026-01-01"), ("Weight", "200"));
+        Assert.Contains("id=\"monthlyChart\"", await admin.GetStringAsync("/Stats"));
     }
 
     private sealed class AccountTestApp : WebApplicationFactory<Program>
