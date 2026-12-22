@@ -212,6 +212,8 @@
 
             leaving = true;
             const { submitter } = event;
+            // Browsers ignore requestSubmit until this event has finished, so always wait for a new task.
+            await new Promise((resolve) => setTimeout(resolve));
             await saving;
             if ((unsaved.size || problems.size) && !await save()) {
                 leaving = false;
