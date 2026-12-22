@@ -122,7 +122,34 @@ input:focus-visible {
   gap: 12px;
 }
 
-.app-header h1,
+.app-header {
+  flex-wrap: wrap;
+}
+
+.page-title {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.page-title img {
+  flex: none;
+}
+
+.page-title h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.app-header .primary-action {
+  width: auto;
+}
+
 .section-heading h2,
 .entry-dialog h2 {
   margin: 0;

@@ -47,9 +47,8 @@
 <partial name="_PageMessages" model="null" />
 
 <div class="page">
-    <header>
-        <p class="eyebrow">Routines</p>
-        <h1>@ViewData["Title"]</h1>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Routines", (string)ViewData["Title"]!))" />
     </header>
 
     <form method="post" class="form-grid" data-submit-once>

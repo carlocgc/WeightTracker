@@ -6,9 +6,8 @@
 }
 
 <div class="page" data-exercise-filter>
-    <header>
-        <p class="eyebrow">Workouts</p>
-        <h1>Exercises</h1>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("Workouts", "Exercises"))" />
     </header>
 
     <partial name="_ExerciseFilter" />

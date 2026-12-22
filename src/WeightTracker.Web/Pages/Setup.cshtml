@@ -8,9 +8,8 @@
 <partial name="_PageMessages" model="null" />
 
 <div class="page page--narrow">
-    <header>
-        <p class="eyebrow">WeightTracker</p>
-        <h1>Create the admin account</h1>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Create the admin account"))" />
     </header>
     <p class="dialog-copy">Any weights already recorded will belong to this account. You can add other users afterwards.</p>
     <form method="post" class="form-grid">

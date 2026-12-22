@@ -18,10 +18,7 @@
 <div class="weight-app">
     <div class="dashboard-summary">
         <header class="app-header">
-            <div>
-                <p class="eyebrow">WeightTracker</p>
-                <h1>Dashboard</h1>
-            </div>
+            <partial name="_PageTitle" model="@(("WeightTracker", "Dashboard"))" />
             <span class="app-header__date">@Model.Today.ToString("dd MMM")</span>
         </header>
 

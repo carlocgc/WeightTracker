@@ -9,10 +9,7 @@
 
 <div class="page">
     <header class="app-header">
-        <div>
-            <p class="eyebrow">Workouts</p>
-            <h1>Routines</h1>
-        </div>
+        <partial name="_PageTitle" model="@(("Workouts", "Routines"))" />
         <a class="primary-action action-button" asp-page="/RoutineEdit">New routine</a>
     </header>
 

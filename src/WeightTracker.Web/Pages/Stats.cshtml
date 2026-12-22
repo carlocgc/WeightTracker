@@ -8,9 +8,8 @@
 }
 
 <div class="page">
-    <header>
-        <p class="eyebrow">WeightTracker</p>
-        <h1>Stats</h1>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Stats"))" />
     </header>
     <partial name="_StatsTabs" model="@("Weight")" />
 
