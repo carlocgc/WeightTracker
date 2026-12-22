@@ -133,4 +133,36 @@ public sealed class RoutineTests
         Assert.False(await other.DeleteAsync(id));
         Assert.Empty(otherDb.Set<Web.Models.RoutineExercise>());
     }
+
+    [Fact]
+    public async Task PublicRoutines_AreOptInAndOnlyCopied()
+    {
+        using var fixture = new ServiceTestFixture();
+        using var db = fixture.CreateDbContext();
+        await new UserService(db, new SystemClock()).CreateAsync("sam", "correct horse", false);
+        var mine = new RoutineService(db);
+        var id = (await mine.SaveAsync(null, "Mine", [new("dip", 3, 8), new("plank", 2, 40)])).Routine!.Id;
+        using var otherDb = fixture.CreateDbContext(userId: 2);
+        var other = new RoutineService(otherDb);
+
+        Assert.Empty(await other.ListPublicAsync());
+        Assert.Null(await other.CopyPublicAsync(id));
+        Assert.False(await other.SetPublicAsync(id, true));
+
+        Assert.True(await mine.SetPublicAsync(id, true));
+        Assert.Empty(await mine.ListPublicAsync());
+        Assert.Equal("admin", Assert.Single(await other.ListPublicAsync()).OwnerName);
+        Assert.Null(await other.GetAsync(id));
+        Assert.NotNull((await other.SaveAsync(id, "Stolen", [new("dip", 3, 8)])).Error);
+        Assert.False(await other.DeleteAsync(id));
+
+        var copy = await other.CopyPublicAsync(id);
+        Assert.False(copy!.IsPublic);
+        Assert.Equal(2, copy.UserId);
+        Assert.Equal([("dip", 3, 8), ("plank", 2, 40)], copy.Exercises.Select(item => (item.ExerciseSlug, item.Sets, item.Reps)));
+
+        await mine.SetPublicAsync(id, false);
+        Assert.Empty(await other.ListPublicAsync());
+        Assert.Single(await other.ListAsync());
+    }
 }

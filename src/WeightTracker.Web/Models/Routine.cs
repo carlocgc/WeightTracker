@@ -13,6 +13,9 @@ public sealed class Routine : IUserOwned
     /// <summary>Only active routines are offered when starting a workout.</summary>
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Lets every other user see and copy it, with the owner's name. Only the owner can change it.</summary>
+    public bool IsPublic { get; set; }
+
     public List<RoutineExercise> Exercises { get; set; } = [];
 }
 

@@ -28,7 +28,7 @@
 - Goal tracking and trend charts.
 - Recent history and aggregate metrics.
 - Stats page with pace, streaks, BMI, and monthly and day-of-week patterns.
-- Searchable library of over 200 exercises with animated demonstrations, including cardio and timed holds, and workout routines with templates. Set routines active or inactive to choose which ones you can start.
+- Searchable library of over 200 exercises with animated demonstrations, including cardio and timed holds, and workout routines with templates. Set routines active or inactive to choose which ones you can start, or share one so other users of the server can copy it.
 - Touch-friendly workout log that saves as you go and shows each exercise's recent personal bests and last session, plus weekly progress and estimated one-rep max.
 - Cardio logged as minutes, distance and calories, with best sessions and weekly totals.
 - CSV export/import for weight entries.

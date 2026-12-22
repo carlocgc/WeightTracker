@@ -13,8 +13,11 @@ public sealed class RoutinesModel(RoutineService routineService) : PageModel
 
     public IReadOnlyList<Routine> Routines { get; private set; } = [];
 
+    public IReadOnlyList<PublicRoutine> PublicRoutines { get; private set; } = [];
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        PublicRoutines = await routineService.ListPublicAsync(cancellationToken);
         Routines = await routineService.ListAsync(cancellationToken);
     }
 
@@ -41,6 +44,27 @@ public sealed class RoutinesModel(RoutineService routineService) : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostPublicAsync(int id, bool isPublic, CancellationToken cancellationToken)
+    {
+        if (!await routineService.SetPublicAsync(id, isPublic, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        StatusMessage = isPublic
+            ? "Shared. Everyone on this server can now see and copy this routine, with your name on it."
+            : "No longer shared. Copies that others already made stay with them.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostCopyAsync(int id, CancellationToken cancellationToken)
+    {
+        StatusMessage = await routineService.CopyPublicAsync(id, cancellationToken) is { } copy
+            ? $"Added {copy.Name}. Edit it to suit you."
+            : "That routine is no longer shared.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken cancellationToken)
     {
         if (!await routineService.DeleteAsync(id, cancellationToken))
@@ -50,5 +74,11 @@ public sealed class RoutinesModel(RoutineService routineService) : PageModel
 
         StatusMessage = "Routine deleted.";
         return RedirectToPage();
+    }
+
+    public static string Describe(string slug, int sets, int reps)
+    {
+        var exercise = ExerciseCatalog.Find(slug);
+        return $"{exercise?.Name ?? slug} {sets}x{reps}{(exercise?.IsCardio == true ? " min" : exercise?.IsTimed == true ? " sec" : null)}";
     }
 }

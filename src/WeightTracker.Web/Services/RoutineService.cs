@@ -7,6 +7,8 @@ namespace WeightTracker.Web.Services;
 
 public sealed record RoutineResult(Routine? Routine, string? Error);
 
+public sealed record PublicRoutine(Routine Routine, string OwnerName);
+
 public sealed class RoutineService(WeightTrackerDbContext db)
 {
     public const int MaximumExercises = 20;
@@ -73,6 +75,40 @@ public sealed class RoutineService(WeightTrackerDbContext db)
         await db.Routines
             .Where(routine => routine.Id == id)
             .ExecuteUpdateAsync(set => set.SetProperty(routine => routine.IsActive, isActive), cancellationToken) > 0;
+
+    public async Task<bool> SetPublicAsync(int id, bool isPublic, CancellationToken cancellationToken = default) =>
+        await db.Routines
+            .Where(routine => routine.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(routine => routine.IsPublic, isPublic), cancellationToken) > 0;
+
+    /// <summary>Routines that other users have made public.</summary>
+    public async Task<IReadOnlyList<PublicRoutine>> ListPublicAsync(CancellationToken cancellationToken = default)
+    {
+        var routines = await OthersPublic().OrderBy(routine => routine.Name).ThenBy(routine => routine.Id).ToListAsync(cancellationToken);
+        var owners = await db.Users.AsNoTracking().ToDictionaryAsync(user => user.Id, user => user.UserName, cancellationToken);
+        return routines.Select(routine => new PublicRoutine(routine, owners[routine.UserId])).ToList();
+    }
+
+    /// <summary>Copies another user's public routine. The copy is private, and later changes to the original don't reach it.</summary>
+    public async Task<Routine?> CopyPublicAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var source = await OthersPublic().SingleOrDefaultAsync(routine => routine.Id == id, cancellationToken);
+        return source is null
+            ? null
+            : (await SaveAsync(
+                null,
+                source.Name,
+                source.Exercises.Select(item => new RoutineItem(item.ExerciseSlug, item.Sets, item.Reps)).ToList(),
+                cancellationToken)).Routine;
+    }
+
+    // The only query that reads other users' routines, so it must keep the IsPublic check.
+    private IQueryable<Routine> OthersPublic() =>
+        db.Routines
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(routine => routine.IsPublic && routine.UserId != db.CurrentUserId)
+            .Include(routine => routine.Exercises.OrderBy(exercise => exercise.Position));
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
         await db.Routines.Where(routine => routine.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
