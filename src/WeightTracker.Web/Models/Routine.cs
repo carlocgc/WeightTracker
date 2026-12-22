@@ -25,5 +25,6 @@ public sealed class RoutineExercise
 
     public int Sets { get; set; }
 
+    /// <summary>Minutes for cardio exercises.</summary>
     public int Reps { get; set; }
 }

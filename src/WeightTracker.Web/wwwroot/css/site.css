@@ -935,6 +935,22 @@ details summary {
   border-top: 1px solid var(--line);
 }
 
+/* Minutes and distance can both need five characters. */
+.set-list--cardio li {
+  grid-template-columns: 1fr 1fr;
+}
+
+.set-list--cardio .stepper:nth-of-type(3) {
+  grid-column: 1 / -1;
+}
+
+.session-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
 .stepper {
   display: flex;
   min-width: 0;
@@ -1033,6 +1049,14 @@ details summary {
 @media (min-width: 768px) {
   .set-list li {
     grid-template-columns: 60px 1fr 1fr 130px;
+  }
+
+  .set-list--cardio li {
+    grid-template-columns: 60px repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .set-list--cardio .stepper:nth-of-type(3) {
+    grid-column: auto;
   }
 
   .set-list .done-toggle {

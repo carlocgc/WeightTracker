@@ -96,6 +96,8 @@ public sealed class WeightTrackerDbContext(
             entity.HasQueryFilter(set => Workouts.Any(workout => workout.Id == set.WorkoutId));
             entity.Property(set => set.ExerciseSlug).HasMaxLength(50);
             entity.Property(set => set.WeightKg).HasPrecision(8, 3);
+            entity.Property(set => set.Minutes).HasPrecision(6, 2);
+            entity.Property(set => set.DistanceKm).HasPrecision(7, 3);
         });
 
         modelBuilder.Entity<AppSettings>(entity =>

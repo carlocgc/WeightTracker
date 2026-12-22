@@ -21,6 +21,41 @@
     {
         <p class="empty-state">No finished sets yet. Tick off a set in a workout to start tracking this exercise.</p>
     }
+    else if (Model.Cardio is { } cardio)
+    {
+        <section class="insight-grid" aria-label="Bests">
+            @foreach (var best in cardio.Bests(Model.Unit))
+            {
+                <article>
+                    <span>@best.Name</span>
+                    <strong>@best.Value</strong>
+                    <span>@best.Session.Date.ToString("d MMM yyyy", culture)</span>
+                </article>
+            }
+        </section>
+
+        <section class="panel" aria-label="Weekly minutes">
+            <div class="section-heading">
+                <h2>Minutes each week</h2>
+                <span>Weeks you trained it</span>
+            </div>
+            <div class="chart-frame"><canvas id="weeklyMinutesChart" role="img" aria-label="Weekly minutes. The table below has the same figures."></canvas></div>
+            <table class="data-table">
+                <thead><tr><th scope="col">Week of</th><th scope="col">Time</th><th scope="col">Distance</th><th scope="col">Calories</th></tr></thead>
+                <tbody>
+                    @foreach (var week in cardio.Weeks.Reverse())
+                    {
+                        <tr>
+                            <td>@week.Date.ToString("d MMM yyyy", culture)</td>
+                            <td>@CardioFormat.Minutes(week.Minutes)</td>
+                            <td>@(week.DistanceKm is { } distance ? CardioFormat.Distance(distance, Model.Unit) : "-")</td>
+                            <td>@(week.Calories?.ToString(culture) ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
     else
     {
         var best = Model.Progress.Best!;
@@ -76,11 +111,23 @@
 
 @section Scripts {
     <partial name="_ChartScripts" />
-    <script>
-        createSeriesChart('weeklyMaxChart', 'line',
-            @Json.Serialize(weeks.Select(week => week.WeekStart.ToString("d MMM yyyy", culture))),
-            @Json.Serialize(weeks.Select(week => Model.ShowReps ? week.Reps : Model.ToUnit(week.WeightKg))),
-            @Json.Serialize(Model.ShowReps ? "reps" : Model.Unit),
-            { details: @Json.Serialize(weeks.Select(week => $"{week.Reps} reps")) });
-    </script>
+    @if (Model.Cardio is { } chart)
+    {
+        <script>
+            createSeriesChart('weeklyMinutesChart', 'bar',
+                @Json.Serialize(chart.Weeks.Select(week => week.Date.ToString("d MMM yyyy", culture))),
+                @Json.Serialize(chart.Weeks.Select(week => week.Minutes)),
+                'min');
+        </script>
+    }
+    else
+    {
+        <script>
+            createSeriesChart('weeklyMaxChart', 'line',
+                @Json.Serialize(weeks.Select(week => week.WeekStart.ToString("d MMM yyyy", culture))),
+                @Json.Serialize(weeks.Select(week => Model.ShowReps ? week.Reps : Model.ToUnit(week.WeightKg))),
+                @Json.Serialize(Model.ShowReps ? "reps" : Model.Unit),
+                { details: @Json.Serialize(weeks.Select(week => $"{week.Reps} reps")) });
+        </script>
+    }
 }

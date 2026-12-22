@@ -48,7 +48,7 @@ public sealed class RoutineEditModel(RoutineService routineService) : PageModel
         string? error;
         if (!ModelState.IsValid || Exercise.Count != Sets.Count || Exercise.Count != Reps.Count)
         {
-            error = "Fill in the exercise, sets and reps on every row.";
+            error = "Fill in the exercise, sets and reps or minutes on every row.";
         }
         else
         {

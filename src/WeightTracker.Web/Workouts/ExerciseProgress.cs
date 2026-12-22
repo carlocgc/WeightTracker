@@ -2,7 +2,16 @@ using WeightTracker.Web.Services;
 
 namespace WeightTracker.Web.Workouts;
 
-public sealed record PerformedSet(int WorkoutId, DateOnly Date, string ExerciseSlug, int SetNumber, decimal WeightKg, int Reps);
+public sealed record PerformedSet(
+    int WorkoutId,
+    DateOnly Date,
+    string ExerciseSlug,
+    int SetNumber,
+    decimal WeightKg,
+    int Reps,
+    decimal? Minutes = null,
+    decimal? DistanceKm = null,
+    int? Calories = null);
 
 /// <param name="Reps">The most reps done at that week's top weight.</param>
 public sealed record WeeklyMax(DateOnly WeekStart, decimal WeightKg, int Reps, decimal OneRepMaxKg);

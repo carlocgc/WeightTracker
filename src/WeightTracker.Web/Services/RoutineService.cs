@@ -12,6 +12,7 @@ public sealed class RoutineService(WeightTrackerDbContext db)
     public const int MaximumExercises = 20;
     public const int MaximumSets = 10;
     public const int MaximumReps = 100;
+    public const int MaximumMinutes = 600;
 
     public Task<List<Routine>> ListAsync(CancellationToken cancellationToken = default) =>
         db.Routines
@@ -92,8 +93,10 @@ public sealed class RoutineService(WeightTrackerDbContext db)
             return "Add each exercise only once.";
         }
 
-        return items.Any(item => item.Sets is < 1 or > MaximumSets || item.Reps is < 1 or > MaximumReps)
-            ? $"Use 1 to {MaximumSets} sets and 1 to {MaximumReps} reps."
+        return items.Any(item => item.Sets is < 1 or > MaximumSets
+                || item.Reps < 1
+                || item.Reps > (ExerciseCatalog.Find(item.ExerciseSlug)!.IsCardio ? MaximumMinutes : MaximumReps))
+            ? $"Use 1 to {MaximumSets} sets and 1 to {MaximumReps} reps, or up to {MaximumMinutes} minutes for cardio."
             : null;
     }
 }

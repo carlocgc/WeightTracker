@@ -39,14 +39,14 @@
                 <span>Choose an exercise for its history</span>
             </div>
             <table class="data-table">
-                <thead><tr><th scope="col">Exercise</th><th scope="col">Last week's max</th><th scope="col">Best</th></tr></thead>
+                <thead><tr><th scope="col">Exercise</th><th scope="col">Last week</th><th scope="col">Best</th></tr></thead>
                 <tbody>
                     @foreach (var item in Model.Tracked)
                     {
                         <tr>
                             <td><a asp-page="/Progress" asp-route-slug="@item.Slug">@item.Name</a></td>
-                            <td>@(item.LastWeek is null ? "-" : WorkoutsModel.FormatSet(item.LastWeek.WeightKg, item.LastWeek.Reps, Model.Unit))</td>
-                            <td>@WorkoutsModel.FormatSet(item.Best.WeightKg, item.Best.Reps, Model.Unit)</td>
+                            <td>@item.LastWeek</td>
+                            <td>@item.Best</td>
                         </tr>
                     }
                 </tbody>

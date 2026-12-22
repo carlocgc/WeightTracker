@@ -216,6 +216,13 @@ namespace WeightTracker.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("Calories")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("DistanceKm")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExerciseSlug")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -223,6 +230,10 @@ namespace WeightTracker.Web.Migrations
 
                     b.Property<bool>("IsDone")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("Minutes")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER");

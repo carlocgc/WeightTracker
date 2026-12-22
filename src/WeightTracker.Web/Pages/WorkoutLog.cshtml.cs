@@ -14,6 +14,7 @@ public sealed class WorkoutLogModel(
     ILocalDateProvider localDateProvider) : PageModel
 {
     public const int PersonalBestCount = 3;
+    public const int RecentCardioCount = 3;
 
     [BindProperty(SupportsGet = true)]
     public int Id { get; set; }
@@ -36,6 +37,9 @@ public sealed class WorkoutLogModel(
 
     public IReadOnlyDictionary<string, ExerciseProgress> Progress { get; private set; } =
         new Dictionary<string, ExerciseProgress>();
+
+    public IReadOnlyDictionary<string, CardioProgress> Cardio { get; private set; } =
+        new Dictionary<string, CardioProgress>();
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken) => await ShowAsync(cancellationToken);
 
@@ -78,7 +82,7 @@ public sealed class WorkoutLogModel(
 
     private async Task<string?> SaveAsync(CancellationToken cancellationToken) => ModelState.IsValid
         ? await workoutService.SaveAsync(Id, Date, Sets, cancellationToken)
-        : "Enter numbers for weight and reps, and a valid date.";
+        : "Enter plain numbers and a valid date.";
 
     private async Task<IActionResult> ShowErrorAsync(string error, CancellationToken cancellationToken)
     {
@@ -103,12 +107,23 @@ public sealed class WorkoutLogModel(
         var slugs = workout.Sets.Select(set => set.ExerciseSlug).Distinct().ToList();
         var history = await workoutService.GetPerformedSetsAsync(slugs, workout, cancellationToken);
         Progress = slugs.ToDictionary(slug => slug, slug => new ExerciseProgress(history[slug], settings.WeekStartsOn));
+        Cardio = slugs.Where(slug => ExerciseCatalog.Find(slug)?.IsCardio == true)
+            .ToDictionary(slug => slug, slug => new CardioProgress(history[slug], settings.WeekStartsOn));
 
         // After a rejected save, show what was typed rather than what is stored.
         var typed = Sets.DistinctBy(input => input.Id).ToDictionary(input => input.Id);
         Sets = workout.Sets
             .Select(set => typed.GetValueOrDefault(set.Id)
-                ?? new SetInput { Id = set.Id, Weight = ToUnit(set.WeightKg), Reps = set.Reps, Done = set.IsDone })
+                ?? new SetInput
+                {
+                    Id = set.Id,
+                    Weight = ToUnit(set.WeightKg),
+                    Reps = set.Reps,
+                    Minutes = set.Minutes,
+                    Distance = set.DistanceKm is { } distance ? decimal.Round(CardioFormat.FromKilometres(distance, Unit), 2) : null,
+                    Calories = set.Calories,
+                    Done = set.IsDone,
+                })
             .ToList();
         return Page();
     }
