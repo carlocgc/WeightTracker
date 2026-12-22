@@ -78,6 +78,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M14 Demo data: `feature/demo-data`
 - [x] The IIS Express profile uses its own database, filled with made-up weights and workouts. Development only, and only when that database is empty.
 
+### M15 Exercise list: `feature/exercise-list`
+- [x] The Progress list on Workouts matches Recent workouts: name, last week and best, with a View button.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
