@@ -35,10 +35,13 @@
                                        placeholder="New password" aria-label="New password for @user.UserName" />
                                 <button type="submit" class="secondary-action secondary-action--neutral">Set password</button>
                             </form>
-                            <form method="post" asp-page-handler="Delete" asp-route-id="@user.Id"
-                                  onsubmit="return confirm('Delete this user and everything they recorded?');">
-                                <button type="submit" class="secondary-action" aria-label="Delete @user.UserName">Delete</button>
-                            </form>
+                            @if (user.Id != WeightTracker.Web.Models.User.FirstUserId)
+                            {
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@user.Id"
+                                      onsubmit="return confirm('Delete this user and everything they recorded?');">
+                                    <button type="submit" class="secondary-action" aria-label="Delete @user.UserName">Delete</button>
+                                </form>
+                            }
                         </div>
                     }
                 </li>

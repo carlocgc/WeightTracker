@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -139,6 +141,34 @@ public sealed class AccountTests
         Assert.Equal(
             HttpStatusCode.BadRequest,
             (await app.PostAsync(admin, "/Users", "/Users?handler=Delete&id=1")).StatusCode);
+    }
+
+    [Fact]
+    public async Task FirstAdmin_CannotBeDeletedByAnotherAdmin()
+    {
+        await using var app = new AccountTestApp();
+        await app.SetUpAdminAsync(app.Browser());
+        using var scope = app.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserService>();
+        await users.CreateAsync("sam", Password, isAdmin: true);
+
+        Assert.False(await users.DeleteAsync(User.FirstUserId));
+        Assert.True(await users.DeleteAsync(2));
+    }
+
+    [Fact]
+    public void Migrations_EachRunInOneTransaction()
+    {
+        using var fixture = new ServiceTestFixture();
+        using var db = fixture.CreateDbContext();
+        var migrator = db.GetService<IMigrator>();
+        var from = Migration.InitialDatabase;
+
+        foreach (var migration in db.Database.GetMigrations())
+        {
+            Assert.Single(Regex.Matches(migrator.GenerateScript(from, migration), @"^COMMIT;", RegexOptions.Multiline));
+            from = migration;
+        }
     }
 
     [Fact]

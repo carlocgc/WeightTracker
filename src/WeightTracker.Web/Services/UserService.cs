@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using WeightTracker.Web.Data;
 using WeightTracker.Web.Models;
@@ -16,6 +17,8 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
 {
     public const string AdminRole = "Admin";
     public const string StampClaim = "stamp";
+    private const string NameTaken = "That user name is already taken.";
+
     public const int MinimumPasswordLength = 10;
     public const int MaximumPasswordLength = 128;
 
@@ -101,7 +104,15 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
         };
         db.Users.Add(user);
         db.AppSettings.Add(new AppSettings { User = user });
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            // Someone else, or a double click, took the name after it was checked.
+            return UserResult.Failed(NameTaken);
+        }
 
         return new UserResult(user, null);
     }
@@ -146,9 +157,12 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
         return await SetPasswordAsync(userId, newPassword, cancellationToken);
     }
 
-    /// <summary>Deletes the user and, by cascade, everything they recorded.</summary>
+    /// <summary>
+    /// Deletes the user and, by cascade, everything they recorded. The first user can't be deleted, so an admin
+    /// always remains even if two admins delete each other at once.
+    /// </summary>
     public async Task<bool> DeleteAsync(int userId, CancellationToken cancellationToken = default) =>
-        await db.Users.Where(user => user.Id == userId).ExecuteDeleteAsync(cancellationToken) > 0;
+        await db.Users.Where(user => user.Id == userId && user.Id != User.FirstUserId).ExecuteDeleteAsync(cancellationToken) > 0;
 
     public Task<bool> IsSessionValidAsync(int userId, string? stamp, CancellationToken cancellationToken = default) =>
         db.Users.AnyAsync(user => user.Id == userId && user.SecurityStamp == stamp && user.PasswordHash != string.Empty, cancellationToken);
@@ -188,7 +202,7 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
         }
 
         return await db.Users.AnyAsync(user => user.UserName == name && user.Id != existingUserId, cancellationToken)
-            ? "That user name is already taken."
+            ? NameTaken
             : null;
     }
 

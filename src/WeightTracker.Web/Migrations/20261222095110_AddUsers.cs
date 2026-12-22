@@ -11,31 +11,6 @@ namespace WeightTracker.Web.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_WeightEntries_EntryDate",
-                table: "WeightEntries");
-
-            migrationBuilder.RenameColumn(
-                name: "Id",
-                table: "AppSettings",
-                newName: "UserId");
-
-            migrationBuilder.AddColumn<int>(
-                name: "UserId",
-                table: "WeightEntries",
-                type: "INTEGER",
-                nullable: false,
-                defaultValue: 1); // Existing weights belong to the seeded first user.
-
-            migrationBuilder.AlterColumn<int>(
-                name: "UserId",
-                table: "AppSettings",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER")
-                .OldAnnotation("Sqlite:Autoincrement", true);
-
             migrationBuilder.CreateTable(
                 name: "Users",
                 columns: table => new
@@ -59,32 +34,46 @@ namespace WeightTracker.Web.Migrations
                 values: new object[] { 1, new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), true, "", "", "admin" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_WeightEntries_UserId_EntryDate",
-                table: "WeightEntries",
-                columns: new[] { "UserId", "EntryDate" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Users_UserName",
                 table: "Users",
                 column: "UserName",
                 unique: true);
 
-            migrationBuilder.AddForeignKey(
-                name: "FK_AppSettings_Users_UserId",
-                table: "AppSettings",
-                column: "UserId",
-                principalTable: "Users",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+            // Written by hand because EF's own table rebuild commits in several steps, so a power cut could leave
+            // the database half upgraded and unable to start. This way the whole migration is one transaction.
+            // Existing settings and weights go to the seeded first user.
+            migrationBuilder.Sql("""
+                CREATE TABLE "new_AppSettings" (
+                    "UserId" INTEGER NOT NULL CONSTRAINT "PK_AppSettings" PRIMARY KEY,
+                    "DisplayUnit" TEXT NOT NULL,
+                    "GoalWeightKg" TEXT NULL,
+                    "WeekStartsOn" INTEGER NOT NULL,
+                    "TimeZoneId" TEXT NOT NULL,
+                    "Theme" TEXT NOT NULL,
+                    CONSTRAINT "FK_AppSettings_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+                );
+                INSERT INTO "new_AppSettings" ("UserId", "DisplayUnit", "GoalWeightKg", "WeekStartsOn", "TimeZoneId", "Theme")
+                    SELECT "Id", "DisplayUnit", "GoalWeightKg", "WeekStartsOn", "TimeZoneId", "Theme" FROM "AppSettings" WHERE "Id" = 1;
+                DROP TABLE "AppSettings";
+                ALTER TABLE "new_AppSettings" RENAME TO "AppSettings";
 
-            migrationBuilder.AddForeignKey(
-                name: "FK_WeightEntries_Users_UserId",
-                table: "WeightEntries",
-                column: "UserId",
-                principalTable: "Users",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                CREATE TABLE "new_WeightEntries" (
+                    "Id" INTEGER NOT NULL CONSTRAINT "PK_WeightEntries" PRIMARY KEY AUTOINCREMENT,
+                    "UserId" INTEGER NOT NULL,
+                    "EntryDate" TEXT NOT NULL,
+                    "WeightKg" TEXT NOT NULL,
+                    "Note" TEXT NULL,
+                    "CreatedAtUtc" TEXT NOT NULL,
+                    "UpdatedAtUtc" TEXT NOT NULL,
+                    CONSTRAINT "CK_WeightEntries_WeightKg_Valid" CHECK (CAST(WeightKg AS REAL) >= 0.1 AND CAST(WeightKg AS REAL) <= 1000 AND CAST(WeightKg AS REAL) = ROUND(CAST(WeightKg AS REAL), 3)),
+                    CONSTRAINT "FK_WeightEntries_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+                );
+                INSERT INTO "new_WeightEntries" ("Id", "UserId", "EntryDate", "WeightKg", "Note", "CreatedAtUtc", "UpdatedAtUtc")
+                    SELECT "Id", 1, "EntryDate", "WeightKg", "Note", "CreatedAtUtc", "UpdatedAtUtc" FROM "WeightEntries";
+                DROP TABLE "WeightEntries";
+                ALTER TABLE "new_WeightEntries" RENAME TO "WeightEntries";
+                CREATE UNIQUE INDEX "IX_WeightEntries_UserId_EntryDate" ON "WeightEntries" ("UserId", "EntryDate");
+                """);
         }
 
         /// <inheritdoc />
