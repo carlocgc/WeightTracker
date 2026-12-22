@@ -66,6 +66,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M10 Back to workout: `feature/progress-back`
 - [x] Progress opened from a workout links back to that exercise in it. A test covers progress surviving routine deletion.
 
+### M11 Amber undone sets: `feature/undone-amber`
+- [x] Sets that aren't done have an amber set number and Done button, so it's clear they still need ticking.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
