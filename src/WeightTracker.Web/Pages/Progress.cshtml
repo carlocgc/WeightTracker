@@ -112,7 +112,7 @@
                 <h2>Sessions</h2>
                 <span>Open one to correct it</span>
             </div>
-            <ul class="row-list">
+            <ul class="row-list session-rows">
                 @foreach (var session in Model.Progress.Sessions)
                 {
                     var date = session.First().Date.ToString("ddd, d MMM yyyy", culture);
