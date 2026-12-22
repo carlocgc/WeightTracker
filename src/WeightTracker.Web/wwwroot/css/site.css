@@ -1297,6 +1297,48 @@ details summary {
   }
 }
 
+/* The demonstration takes a third, with the key figures filling the rest of its row. */
+@media (min-width: 900px) {
+  .progress-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .progress-page > * {
+    grid-column: 1 / -1;
+  }
+
+  .progress-page > .demonstration {
+    grid-column: 1;
+  }
+
+  .progress-page > .insight-grid,
+  .progress-page > .empty-state {
+    grid-column: 2;
+  }
+
+  .progress-page > .insight-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .progress-page > .insight-grid article {
+    align-content: center;
+    padding: 12px 20px;
+  }
+
+  .progress-page > .insight-grid span {
+    font-size: 0.85rem;
+  }
+
+  .progress-page > .insight-grid strong {
+    margin-bottom: 5px;
+    font-size: 1.6rem;
+  }
+
+  .progress-page > .insight-grid article:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* The nine items need about 800px side by side, so anything narrower gets the bottom bar. */
 @media (min-width: 900px) {
   .app-nav svg,
