@@ -155,7 +155,6 @@ input:focus-visible {
 .weekly-change-panel,
 .history-panel,
 .insights-panel,
-.data-panel,
 .metric-strip article,
 .insight-grid article {
   border: 1px solid var(--line);
@@ -422,8 +421,7 @@ input:focus-visible {
 .trend-panel,
 .weekly-change-panel,
 .history-panel,
-.insights-panel,
-.data-panel {
+.insights-panel {
   padding: 14px;
 }
 
@@ -503,9 +501,7 @@ input:focus-visible {
 }
 
 .entry-dialog,
-.goal-dialog,
-.import-dialog,
-.delete-dialog {
+.goal-dialog {
   width: calc(100% - 24px);
   max-width: 390px;
   max-height: calc(100vh - 24px);
@@ -518,9 +514,7 @@ input:focus-visible {
 }
 
 .entry-dialog::backdrop,
-.goal-dialog::backdrop,
-.import-dialog::backdrop,
-.delete-dialog::backdrop {
+.goal-dialog::backdrop {
   background: rgba(0, 0, 0, 0.68);
 }
 
@@ -636,14 +630,12 @@ input:focus-visible {
   color: var(--danger);
 }
 
-.data-actions,
-.data-upload {
-  display: grid;
-  gap: 10px;
+.delete-data {
+  margin-top: 16px;
 }
 
-.data-actions {
-  margin-top: 12px;
+.delete-data form {
+  margin-top: 10px;
 }
 
 .file-input,
@@ -1453,10 +1445,6 @@ details summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .data-actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .primary-action {
     width: auto;
   }
@@ -1498,7 +1486,7 @@ details summary {
 
   .dashboard-supporting {
     grid-column: 1 / -1;
-    grid-template-columns: minmax(260px, 0.85fr) minmax(260px, 0.85fr) minmax(0, 1.35fr) minmax(220px, 0.65fr);
+    grid-template-columns: minmax(260px, 0.85fr) minmax(260px, 0.85fr) minmax(0, 1.35fr);
     align-items: start;
   }
 
@@ -1512,10 +1500,6 @@ details summary {
   }
 
   .metric-strip {
-    grid-template-columns: 1fr;
-  }
-
-  .data-actions {
     grid-template-columns: 1fr;
   }
 }

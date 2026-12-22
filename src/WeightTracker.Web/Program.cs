@@ -22,7 +22,6 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AllowAnonymousToPage("/Login");
     options.Conventions.AllowAnonymousToPage("/Setup");
     options.Conventions.AllowAnonymousToPage("/Error");
-    options.Conventions.AuthorizePage("/Backups", UserService.AdminRole);
     options.Conventions.AuthorizePage("/Users", UserService.AdminRole);
 });
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
