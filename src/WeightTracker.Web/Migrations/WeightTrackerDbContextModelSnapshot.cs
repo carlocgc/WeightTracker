@@ -31,6 +31,10 @@ namespace WeightTracker.Web.Migrations
                         .HasPrecision(8, 3)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("HeightCm")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Theme")
                         .IsRequired()
                         .HasMaxLength(10)

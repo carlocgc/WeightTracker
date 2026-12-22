@@ -71,6 +71,7 @@ public sealed class WeightTrackerDbContext(
             entity.HasOne(settings => settings.User).WithOne().HasForeignKey<AppSettings>(settings => settings.UserId);
             entity.Property(settings => settings.DisplayUnit).HasMaxLength(2);
             entity.Property(settings => settings.GoalWeightKg).HasPrecision(8, 3);
+            entity.Property(settings => settings.HeightCm).HasPrecision(4, 1);
             entity.Property(settings => settings.TimeZoneId).HasMaxLength(100);
             entity.Property(settings => settings.Theme).HasMaxLength(10);
         });

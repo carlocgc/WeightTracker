@@ -27,6 +27,7 @@
 - Daily weight entry with one record per calendar date.
 - Goal tracking and trend charts.
 - Recent history and aggregate metrics.
+- Stats page with pace, streaks, BMI, and monthly and day-of-week patterns.
 - CSV export/import for weight entries.
 - Guarded delete-all flow for weight data.
 - Separate password-protected accounts, each with its own data and settings.

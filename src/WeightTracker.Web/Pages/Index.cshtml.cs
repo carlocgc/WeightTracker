@@ -302,22 +302,12 @@ public sealed class IndexModel(
 
     public string FormatWeight(decimal? valueKg)
     {
-        return valueKg is null
-            ? "-"
-            : $"{WeightConversionService.FromKilograms(valueKg.Value, DisplayUnit):0.0#} {DisplayUnit}";
+        return WeightConversionService.Format(valueKg, DisplayUnit);
     }
 
     public string FormatSignedWeight(decimal? valueKg)
     {
-        if (valueKg is null)
-        {
-            return "-";
-        }
-
-        var display = valueKg.Value == 0
-            ? 0
-            : WeightConversionService.FromKilograms(Math.Abs(valueKg.Value), DisplayUnit) * Math.Sign(valueKg.Value);
-        return $"{display:+0.0#;-0.0#;0.0} {DisplayUnit}";
+        return WeightConversionService.FormatSigned(valueKg, DisplayUnit);
     }
 
     public string DirectionStatusClass(DirectionalStatus status)

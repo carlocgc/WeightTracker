@@ -32,8 +32,9 @@ so merge them in order. Nothing merges until the owner has tested it.
   deleting a user or changing a password ends their sessions; existing weights belong to the first admin.
 
 ### M3 Metrics: `feature/more-metrics`
-- [ ] `/Stats`: 28-day pace, streaks, consistency, BMI (optional height), goal progress; monthly, pace and weekday charts.
+- [x] `/Stats`: 28-day pace, streaks, consistency, BMI (optional height), yearly change; monthly, pace and weekday charts.
 - Accept: calculations are unit-tested, including empty and single-entry data.
+- Goal progress was dropped: no start weight is stored per goal, and the dashboard already shows the gap and forecast.
 
 ### M4 Exercises and routines: `feature/workout-routines`
 - [ ] `ExerciseCatalog` with cues and an animation each; `/Exercises`.
