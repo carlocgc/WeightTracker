@@ -84,6 +84,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M16 Demonstration first: `feature/progress-demo-top`
 - [x] The animation and tips are at the top of an exercise's Progress page. From 900px they take the left third, with the key figures beside them.
 
+### M17 Routine layout: `feature/routine-layout`
+- [x] Routine buttons always sit under the text on phones and beside it on wider screens. Template buttons are always on the right.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

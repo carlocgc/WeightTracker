@@ -26,7 +26,7 @@
         }
         else
         {
-            <ul class="row-list">
+            <ul class="row-list routine-rows">
                 @foreach (var routine in Model.Routines)
                 {
                     <li>
@@ -51,7 +51,7 @@
             <h2>Templates</h2>
             <span>Adds a copy you can edit</span>
         </div>
-        <ul class="row-list">
+        <ul class="row-list session-rows">
             @foreach (var template in RoutineTemplates.All)
             {
                 <li>

@@ -1147,6 +1147,27 @@ details summary {
   border-top: 1px solid var(--line);
 }
 
+/* Buttons always go under the text on phones and beside it on wider screens, however long the text is. */
+.routine-rows li {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.routine-rows .row-actions > * {
+  flex: 1;
+}
+
+@media (min-width: 768px) {
+  .routine-rows li {
+    flex-flow: row nowrap;
+    align-items: center;
+  }
+
+  .routine-rows .row-actions {
+    flex: none;
+  }
+}
+
 .row-list li > div > span {
   display: block;
   color: var(--muted);
