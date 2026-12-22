@@ -8,7 +8,7 @@
     var weeks = Model.Progress.Weeks;
 }
 
-<div class="page">
+<div class="page progress-page">
     <header class="app-header">
         <div>
             <p class="eyebrow">Progress</p>
@@ -24,7 +24,7 @@
         }
     </header>
 
-    <section class="panel" aria-label="Demonstration">
+    <section class="panel demonstration" aria-label="Demonstration">
         @Html.Raw(ExerciseAnimation.Render(Model.Exercise.Motion, Model.Exercise.Name))
         <ul class="muted">
             @foreach (var cue in Model.Exercise.Cues)

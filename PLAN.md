@@ -82,7 +82,7 @@ so merge them in order. Nothing merges until the owner has tested it.
 - [x] The Progress list on Workouts matches Recent workouts: name, last week and best, with a View button.
 
 ### M16 Demonstration first: `feature/progress-demo-top`
-- [x] The animation and tips are at the top of an exercise's Progress page.
+- [x] The animation and tips are at the top of an exercise's Progress page. From 900px they take the left third, with the key figures beside them.
 
 ## How to test
 
