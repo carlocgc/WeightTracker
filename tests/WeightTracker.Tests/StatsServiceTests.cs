@@ -81,6 +81,31 @@ public sealed class StatsServiceTests
         Assert.All(weekdays.Take(6), day => Assert.Equal(-0.1m, day.DeviationKg));
     }
 
+    [Theory]
+    [InlineData(370, -10)]
+    [InlineData(300, null)]
+    [InlineData(2000, null)]
+    public void YearChange_NeedsAnEntryFromAboutAYearAgo(int daysAgo, int? expected)
+    {
+        var stats = StatsService.Build([Entry(daysAgo, 90m), Entry(0, 80m)], Today, DayOfWeek.Monday, null);
+
+        Assert.Equal((decimal?)expected, stats.YearChangeKg);
+        Assert.Equal(-10m, stats.TotalChangeKg);
+    }
+
+    [Theory]
+    [InlineData("180.5", true)]
+    [InlineData("272.4", false)]
+    [InlineData("99999999999", false)]
+    public void Height_IsRangeCheckedWithoutOverflow(string height, bool valid)
+    {
+        var range = typeof(WeightTracker.Web.Pages.SettingsModel).GetProperty("HeightCm")!
+            .GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.RangeAttribute), false)
+            .Cast<System.ComponentModel.DataAnnotations.RangeAttribute>().Single();
+
+        Assert.Equal(valid, range.IsValid(decimal.Parse(height, System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     private static WeightEntry Entry(int daysAgo, decimal weightKg) =>
         new() { EntryDate = Today.AddDays(-daysAgo), WeightKg = weightKg };
 }

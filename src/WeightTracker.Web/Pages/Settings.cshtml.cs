@@ -19,7 +19,7 @@ public sealed class SettingsModel(
     public string DisplayUnit { get; set; } = "kg";
 
     [BindProperty]
-    [Range(SettingsService.MinimumHeightCm, SettingsService.MaximumHeightCm)]
+    [Range((double)SettingsService.MinimumHeightCm, SettingsService.MaximumHeightCm)]
     public decimal? HeightCm { get; set; }
 
     [BindProperty]
