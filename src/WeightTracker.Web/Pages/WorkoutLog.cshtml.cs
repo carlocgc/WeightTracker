@@ -13,7 +13,7 @@ public sealed class WorkoutLogModel(
     SettingsService settingsService,
     ILocalDateProvider localDateProvider) : PageModel
 {
-    public const int ComparisonWeeks = 4;
+    public const int PersonalBestCount = 3;
 
     [BindProperty(SupportsGet = true)]
     public int Id { get; set; }
@@ -30,6 +30,9 @@ public sealed class WorkoutLogModel(
     public string Unit { get; private set; } = "kg";
 
     public DateOnly Today { get; private set; }
+
+    /// <summary>What one tap of a weight button adds: the smallest pair of common plates.</summary>
+    public string WeightStep => Unit == "lb" ? "5" : "2.5";
 
     public IReadOnlyDictionary<string, ExerciseProgress> Progress { get; private set; } =
         new Dictionary<string, ExerciseProgress>();

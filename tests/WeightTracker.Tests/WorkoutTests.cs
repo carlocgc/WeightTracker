@@ -112,6 +112,27 @@ public sealed class WorkoutTests : IDisposable
         Assert.Equal(3, new ExerciseProgress(before["deadlift"], DayOfWeek.Sunday).PreviousWeeks(Today, 1)[0]!.Reps);
     }
 
+    [Fact]
+    public void PersonalBests_AreSetsNoEarlierSessionMatchedForWeightAndReps()
+    {
+        PerformedSet Set(int workout, decimal weightKg, int reps, int number = 1) =>
+            new(workout, Today.AddDays(workout), "deadlift", number, weightKg, reps);
+
+        var progress = new ExerciseProgress(
+            [
+                Set(1, 100, 5), Set(1, 60, 10, 2),
+                Set(2, 100, 5), Set(2, 100, 4, 2),
+                Set(3, 100, 6), Set(3, 90, 8, 2),
+                Set(4, 110, 2),
+                Set(5, 90, 8),
+            ],
+            DayOfWeek.Monday);
+
+        Assert.Equal([Set(4, 110, 2), Set(3, 100, 6), Set(1, 100, 5)], progress.PersonalBests(5));
+        Assert.Equal([Set(4, 110, 2)], progress.PersonalBests(1));
+        Assert.Empty(new ExerciseProgress([], DayOfWeek.Monday).PersonalBests(3));
+    }
+
     [Theory]
     [InlineData(1, 100)]
     [InlineData(6, 120)]
