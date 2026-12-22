@@ -87,6 +87,8 @@ builder.Services.AddDbContext<WeightTrackerDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddSingleton<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddSingleton<LoginLimiter>();
+builder.Services.AddSingleton<SetupCode>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddSingleton<IClock, WeightTracker.Web.Services.SystemClock>();
 builder.Services.AddScoped<ILocalDateProvider, LocalDateProvider>();
@@ -120,6 +122,17 @@ app.UseAuthorization();
 app.MapRazorPages();
 
 await DatabaseInitializer.InitializeAsync(app.Services);
+if (!app.Environment.IsDevelopment())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    if (await scope.ServiceProvider.GetRequiredService<UserService>().IsSetupRequiredAsync())
+    {
+        app.Logger.LogWarning(
+            "Setup code: {SetupCode}. Enter it on the setup page to create the admin account.",
+            app.Services.GetRequiredService<SetupCode>().Value);
+    }
+}
+
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("DemoData"))
 {
     await using var scope = app.Services.CreateAsyncScope();
