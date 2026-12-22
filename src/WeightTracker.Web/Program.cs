@@ -30,6 +30,8 @@ builder.Services.AddScoped<ILocalDateProvider, LocalDateProvider>();
 builder.Services.AddScoped<WeightEntryService>();
 builder.Services.AddScoped<WeightDataService>();
 builder.Services.AddScoped<MetricsService>();
+builder.Services.AddScoped<BackupService>();
+builder.Services.AddHostedService<BackupScheduler>();
 
 var app = builder.Build();
 

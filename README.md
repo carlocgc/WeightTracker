@@ -29,6 +29,7 @@
 - Recent history and aggregate metrics.
 - CSV export/import for weight entries.
 - Guarded delete-all flow for weight data.
+- Automatic and manual database backups.
 - SQLite persistence and Docker support.
 
 ## Data
@@ -37,12 +38,39 @@ CSV export downloads recorded weights as `entry_date`, `weight_kg`, and `note` c
 
 Delete all removes weight entries only and requires exact `DELETE` confirmation.
 
+## Backups
+
+The app writes a full copy of the database every 24 hours and keeps the newest 14. The Backups page creates one on demand, and downloads or deletes existing ones. Only automatic backups are pruned.
+
+Before an upgrade changes the database schema, the app also writes a "Before upgrade" backup. Older releases cannot open an upgraded database, so restore that backup if you roll back.
+
+Backups are stored in a `backups` folder beside the database (`/data/backups` in Docker). That protects against mistakes and bad upgrades, not a failed disk, so copy or download backups to another device too.
+
+| Setting | Environment variable | Default |
+| --- | --- | --- |
+| Hours between automatic backups, `0` to turn off | `Backup__IntervalHours` | `24` |
+| Automatic backups to keep | `Backup__RetainCount` | `14` |
+| Folder | `Backup__Path` | `backups` beside the database |
+
+To restore:
+
+1. Stop the app.
+2. Replace `weighttracker.db` with the backup file, renamed to `weighttracker.db`.
+3. Delete `weighttracker.db-wal` and `weighttracker.db-shm` if they exist.
+4. Start the app.
+
 ## Development
 
 ```powershell
 dotnet restore WeightTracker.sln
 dotnet build WeightTracker.sln
 dotnet test WeightTracker.sln
+```
+
+The app applies EF Core migrations at startup. After changing the model, add one with the `dotnet-ef` tool:
+
+```powershell
+dotnet ef migrations add <Name> --project src/WeightTracker.Web
 ```
 
 ## Docker

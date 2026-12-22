@@ -1,0 +1,51 @@
+# Plan: backups, accounts, metrics and workouts
+
+Five stacked milestones. Each is one branch and one PR into `development`, stacked on the one before it,
+so merge them in order. Nothing merges until the owner has tested it.
+
+## Decisions
+
+- **No new packages.** Cookie auth, `PasswordHasher<T>` and rate limiting all ship in the ASP.NET Core shared framework.
+- **EF Core migrations replace `EnsureCreated`.** `EnsureCreated` never alters an existing database. Databases made
+  before migrations are adopted by recording `InitialCreate` as already applied.
+- **A backup is written before migrating** any existing database.
+- **Backups cover the whole database**, so they are admin-only once accounts exist.
+- **User 1 is seeded without a password.** Existing data belongs to that user, and the first visit sets the name and password.
+- **Per-user data is isolated by EF global query filters**, not by remembering a `Where` in every query.
+- **Exercise catalogue and templates live in code**, referenced by a stable slug.
+- **Demonstrations are original animated SVGs.** The free-exercise-db photos have unclear copyright and this repo is public.
+- **Workout weights are stored in kg** like body weights, and shown in the user's unit.
+
+## Milestones
+
+### M1 Database backups: `feature/database-backups`
+- [x] `Migrations/InitialCreate` matching the current schema; `DatabaseInitializer` adopts, backs up, then migrates.
+- [x] `BackupService`: create (`VACUUM INTO`), list, open, delete, prune. `BackupScheduler` hosted service.
+- [x] `/Backups` page and app navigation.
+- Accept: a pre-migration database starts with its rows intact and a pre-upgrade backup; automatic backups are pruned
+  to the retention count, manual ones never are; file names outside the backup list return 404.
+
+### M2 Accounts: `feature/user-accounts`
+- [ ] `User`, `ICurrentUser`, `UserService`; `UserId` on weights and settings; query filters.
+- [ ] `/Setup`, `/Login`, `/Logout`, `/Users` (admin), `/Settings` (unit, week start, time zone, password).
+- Accept: every page needs a login except setup, login and error; one user can't read or change another's data;
+  deleting a user or changing a password ends their sessions; existing weights belong to the first admin.
+
+### M3 Metrics: `feature/more-metrics`
+- [ ] `/Stats`: 28-day pace, streaks, consistency, BMI (optional height), goal progress; monthly, pace and weekday charts.
+- Accept: calculations are unit-tested, including empty and single-entry data.
+
+### M4 Exercises and routines: `feature/workout-routines`
+- [ ] `ExerciseCatalog` with cues and an animation each; `/Exercises`.
+- [ ] `Routine`, `RoutineExercise`; `/Routines` with create, edit, delete and start from a template.
+- Accept: every catalogue exercise has a valid animation; every template uses known exercises.
+
+### M5 Workout log: `feature/workout-log`
+- [ ] `Workout`, `WorkoutSet`; start from a routine, log sets, see last session and previous weeks' max.
+- [ ] Per-exercise progress: weekly max, estimated 1RM, personal best.
+- Accept: weekly max uses the user's week start; the workout being logged is not its own comparison.
+
+## How to test
+
+`dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
+Migrations are created with `dotnet ef migrations add <Name> --project src/WeightTracker.Web` (`dotnet-ef` 10.x).
