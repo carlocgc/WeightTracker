@@ -60,6 +60,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M8 Delete sets: `feature/delete-sets`
 - [x] Delete button on each set. Finished sets ask first. Deleting an exercise's last set removes it from the workout.
 
+### M9 Mobile bottom bar: `feature/mobile-nav`
+- [x] Below 900px the top bar becomes a bottom bar with icons: Dashboard, Stats, Workouts, Routines and More. More is a native popover.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
