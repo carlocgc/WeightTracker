@@ -671,6 +671,7 @@ button:disabled {
   margin: 0 auto 12px;
   padding: 4px;
   overflow-x: auto;
+  scrollbar-width: none;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -802,6 +803,84 @@ details summary {
 .page .metric-strip,
 .page .insight-grid {
   margin-top: 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.group-heading {
+  margin: 8px 0;
+  font-size: 1rem;
+}
+
+.exercise-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.exercise-grid h3 {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+}
+
+.exercise-grid ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.exercise-animation {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin-inline: auto;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.exercise-animation .limb {
+  stroke: #9aa6b8;
+  stroke-width: 6;
+}
+
+.exercise-animation .limb--arm {
+  stroke: var(--text);
+  stroke-width: 5;
+}
+
+.exercise-animation .limb--far {
+  stroke: var(--quiet);
+}
+
+.exercise-animation .head {
+  fill: #9aa6b8;
+}
+
+.exercise-animation .load {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.exercise-animation .prop {
+  stroke: #465061;
+  stroke-width: 3;
+}
+
+.routine-row {
+  align-items: flex-end;
+}
+
+.routine-row label:first-child {
+  flex: 1 1 260px;
+}
+
+.routine-row label:not(:first-child) {
+  width: 76px;
 }
 
 .row-list {
