@@ -16,35 +16,41 @@
         <a class="primary-action action-button" asp-page="/RoutineEdit">New routine</a>
     </header>
 
-    <section class="panel" aria-label="Your routines">
-        <div class="section-heading">
-            <h2>Your routines</h2>
-        </div>
-        @if (Model.Routines.Count == 0)
-        {
+    @if (Model.Routines.Count == 0)
+    {
+        <section class="panel" aria-label="Your routines">
             <p class="empty-state">No routines yet. Create one, or start from a template below.</p>
-        }
-        else
-        {
+        </section>
+    }
+    @foreach (var group in Model.Routines.GroupBy(routine => routine.IsActive).OrderByDescending(group => group.Key))
+    {
+        var title = group.Key ? "Active routines" : "Inactive routines";
+        <section class="panel" aria-label="@title">
+            <div class="section-heading">
+                <h2>@title</h2>
+                <span>@(group.Key ? "Shown on Workouts" : "Kept for later")</span>
+            </div>
             <ul class="row-list routine-rows">
-                @foreach (var routine in Model.Routines)
+                @foreach (var routine in group)
                 {
                     <li>
                         <div>
                             <strong>@routine.Name</strong>
                             <span>@string.Join(", ", routine.Exercises.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)?.Name ?? item.ExerciseSlug))</span>
                         </div>
-                        <form method="post" class="row-actions" asp-page-handler="Delete" asp-route-id="@routine.Id"
-                              onsubmit="return confirm('Delete this routine?');">
+                        <form method="post" class="row-actions">
+                            <button type="submit" class="secondary-action secondary-action--neutral" asp-page-handler="Active" asp-route-id="@routine.Id"
+                                    asp-route-isActive="@(group.Key ? "false" : "true")" aria-label="Set @routine.Name @(group.Key ? "inactive" : "active")">@(group.Key ? "Set inactive" : "Set active")</button>
                             <a class="secondary-action secondary-action--neutral action-button"
                                asp-page="/RoutineEdit" asp-route-id="@routine.Id" aria-label="Edit @routine.Name">Edit</a>
-                            <button type="submit" class="secondary-action" aria-label="Delete @routine.Name">Delete</button>
+                            <button type="submit" class="secondary-action" asp-page-handler="Delete" asp-route-id="@routine.Id"
+                                    onclick="return confirm('Delete this routine?');" aria-label="Delete @routine.Name">Delete</button>
                         </form>
                     </li>
                 }
             </ul>
-        }
-    </section>
+        </section>
+    }
 
     <section class="panel" aria-label="Templates">
         <div class="section-heading">

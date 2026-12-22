@@ -31,6 +31,16 @@ public sealed class RoutinesModel(RoutineService routineService) : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostActiveAsync(int id, bool isActive, CancellationToken cancellationToken)
+    {
+        if (!await routineService.SetActiveAsync(id, isActive, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken cancellationToken)
     {
         if (!await routineService.DeleteAsync(id, cancellationToken))

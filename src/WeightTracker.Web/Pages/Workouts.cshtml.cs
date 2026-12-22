@@ -40,7 +40,7 @@ public sealed class WorkoutsModel(
         var settings = await settingsService.GetAsync(cancellationToken);
         var today = await localDateProvider.GetTodayAsync(cancellationToken);
         Unit = settings.DisplayUnit;
-        Routines = await routineService.ListAsync(cancellationToken);
+        Routines = (await routineService.ListAsync(cancellationToken)).Where(routine => routine.IsActive).ToList();
         var count = Math.Clamp(Show, RecentCount, MaximumCount);
         var recent = await workoutService.ListRecentAsync(count + 1, cancellationToken);
         Recent = recent.Take(count).ToList();

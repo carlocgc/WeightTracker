@@ -72,6 +72,23 @@ public sealed class RoutineTests
     }
 
     [Fact]
+    public async Task SetActive_SurvivesEditing()
+    {
+        using var fixture = new ServiceTestFixture();
+        using var db = fixture.CreateDbContext();
+        var service = new RoutineService(db);
+        var id = (await service.SaveAsync(null, "Mine", [new("dip", 3, 8)])).Routine!.Id;
+        Assert.True((await service.ListAsync()).Single().IsActive);
+
+        Assert.True(await service.SetActiveAsync(id, false));
+        using var editDb = fixture.CreateDbContext();
+        await new RoutineService(editDb).SaveAsync(id, "Renamed", [new("dip", 3, 10)]);
+
+        Assert.False((await service.ListAsync()).Single().IsActive);
+        Assert.False(await service.SetActiveAsync(id + 1, true));
+    }
+
+    [Fact]
     public async Task Save_RejectsInvalidRoutines()
     {
         using var fixture = new ServiceTestFixture();
@@ -103,6 +120,7 @@ public sealed class RoutineTests
         Assert.Empty(await other.ListAsync());
         Assert.Null(await other.GetAsync(id));
         Assert.NotNull((await other.SaveAsync(id, "Stolen", [new("dip", 3, 8)])).Error);
+        Assert.False(await other.SetActiveAsync(id, false));
         Assert.False(await other.DeleteAsync(id));
         Assert.Empty(otherDb.Set<Web.Models.RoutineExercise>());
     }
