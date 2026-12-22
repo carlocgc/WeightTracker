@@ -9,9 +9,8 @@
 <partial name="_PageMessages" model="Model.StatusMessage" />
 
 <div class="page">
-    <header>
-        <p class="eyebrow">WeightTracker</p>
-        <h1>Workouts</h1>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Workouts"))" />
     </header>
 
     <section class="panel" aria-label="Start a workout">

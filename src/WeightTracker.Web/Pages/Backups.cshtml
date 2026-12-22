@@ -9,10 +9,7 @@
 
 <div class="page">
     <header class="app-header">
-        <div>
-            <p class="eyebrow">WeightTracker</p>
-            <h1>Backups</h1>
-        </div>
+        <partial name="_PageTitle" model="@(("WeightTracker", "Backups"))" />
         @if (Model.IsAdmin)
         {
             <form method="post" asp-page-handler="Create">

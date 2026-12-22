@@ -7,9 +7,8 @@
 <partial name="_PageMessages" model="null" />
 
 <div class="page page--narrow">
-    <header>
-        <p class="eyebrow">WeightTracker</p>
-        <h1>Log in</h1>
+    <header class="app-header">
+        <partial name="_PageTitle" model="@(("WeightTracker", "Log in"))" />
     </header>
     <form method="post" class="form-grid">
         <input type="hidden" asp-for="ReturnUrl" />

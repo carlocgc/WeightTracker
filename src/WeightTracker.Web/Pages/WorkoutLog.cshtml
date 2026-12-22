@@ -13,10 +13,7 @@
 
 <form method="post" class="page" data-workout asp-route-id="@Model.Id" autocomplete="off">
     <header class="app-header">
-        <div>
-            <p class="eyebrow">Workout</p>
-            <h1>@Model.Workout.Name</h1>
-        </div>
+        <partial name="_PageTitle" model="@(("Workout", Model.Workout.Name))" />
     </header>
 
     @* The first submit button is what Enter triggers, so it must be the plain save. *@

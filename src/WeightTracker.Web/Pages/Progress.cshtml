@@ -11,10 +11,7 @@
 
 <div class="page progress-page">
     <header class="app-header">
-        <div>
-            <p class="eyebrow">Progress</p>
-            <h1>@Model.Exercise.Name</h1>
-        </div>
+        <partial name="_PageTitle" model="@(("Progress", Model.Exercise.Name))" />
         @if (Model.WorkoutId is { } workoutId)
         {
             <a class="secondary-action secondary-action--neutral action-button" asp-page="/WorkoutLog" asp-route-id="@workoutId" asp-fragment="@Model.Exercise.Slug">Back to workout</a>
