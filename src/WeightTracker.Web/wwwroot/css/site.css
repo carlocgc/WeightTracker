@@ -18,6 +18,11 @@
   box-sizing: border-box;
 }
 
+/* Bootstrap animates jumps within a page, which is slow in long lists. */
+:root {
+  scroll-behavior: auto;
+}
+
 html {
   min-height: 100%;
   font-size: 16px;
@@ -949,6 +954,10 @@ details summary {
   padding: 0;
   list-style: none;
   color: var(--muted);
+}
+
+.row-list.session-rows li {
+  flex-wrap: nowrap;
 }
 
 .set-heading {

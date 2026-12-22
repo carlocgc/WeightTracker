@@ -39,6 +39,10 @@ public sealed class ProgressModel(WorkoutService workoutService, SettingsService
         return Page();
     }
 
+    public string DescribeSession(IEnumerable<PerformedSet> sets) => Exercise.IsCardio
+        ? CardioFormat.Describe(new CardioProgress(sets, DayOfWeek.Monday).Sessions[0], Unit)
+        : string.Join(", ", sets.Select(set => WorkoutsModel.FormatSet(set.WeightKg, set.Reps, Unit)));
+
     public decimal ToUnit(decimal weightKg) =>
         weightKg == 0 ? 0 : WeightConversionService.FromKilograms(weightKg, Unit);
 

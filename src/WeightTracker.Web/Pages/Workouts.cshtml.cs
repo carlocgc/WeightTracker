@@ -15,6 +15,14 @@ public sealed class WorkoutsModel(
     ILocalDateProvider localDateProvider) : PageModel
 {
     private const int RecentCount = 30;
+    private const int MaximumCount = 10000;
+
+    /// <summary>How many workouts to list. Show older raises it.</summary>
+    [BindProperty(SupportsGet = true)]
+    public int Show { get; set; }
+
+    /// <summary>What Show older asks for, or null when every workout is listed.</summary>
+    public int? ShowNext { get; private set; }
 
     [TempData]
     public string? StatusMessage { get; set; }
@@ -33,7 +41,10 @@ public sealed class WorkoutsModel(
         var today = await localDateProvider.GetTodayAsync(cancellationToken);
         Unit = settings.DisplayUnit;
         Routines = await routineService.ListAsync(cancellationToken);
-        Recent = await workoutService.ListRecentAsync(RecentCount, cancellationToken);
+        var count = Math.Clamp(Show, RecentCount, MaximumCount);
+        var recent = await workoutService.ListRecentAsync(count + 1, cancellationToken);
+        Recent = recent.Take(count).ToList();
+        ShowNext = recent.Count > count ? count + RecentCount : null;
         Tracked = (await workoutService.GetPerformedSetsAsync(cancellationToken: cancellationToken))
             .Select(sets => Track(sets, today, settings.WeekStartsOn))
             .OrderBy(item => item.Name)
@@ -54,7 +65,7 @@ public sealed class WorkoutsModel(
         }
 
         StatusMessage = "Workout deleted.";
-        return RedirectToPage();
+        return RedirectToPage(new { show = Show > RecentCount ? Show : (int?)null });
     }
 
     private TrackedExercise Track(IGrouping<string, PerformedSet> sets, DateOnly today, DayOfWeek weekStartsOn)

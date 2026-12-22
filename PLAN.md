@@ -69,6 +69,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M11 Amber undone sets: `feature/undone-amber`
 - [x] Sets that aren't done have an amber set number and Done button, so it's clear they still need ticking.
 
+### M12 Reach past workouts: `feature/past-workouts`
+- [x] Progress lists every session of an exercise with a link to its workout. Workouts has Show older below the latest 30.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
