@@ -36,15 +36,46 @@
                     <li>
                         <div>
                             <strong>@routine.Name</strong>
+                            @if (routine.IsPublic)
+                            {
+                                <span class="shared-note">Shared with everyone on this server</span>
+                            }
                             <span>@string.Join(", ", routine.Exercises.Select(item => ExerciseCatalog.Find(item.ExerciseSlug)?.Name ?? item.ExerciseSlug))</span>
                         </div>
                         <form method="post" class="row-actions">
                             <button type="submit" class="secondary-action secondary-action--neutral" asp-page-handler="Active" asp-route-id="@routine.Id"
                                     asp-route-isActive="@(group.Key ? "false" : "true")" aria-label="Set @routine.Name @(group.Key ? "inactive" : "active")">@(group.Key ? "Set inactive" : "Set active")</button>
+                            <button type="submit" class="secondary-action secondary-action--neutral" asp-page-handler="Public" asp-route-id="@routine.Id"
+                                    asp-route-isPublic="@(routine.IsPublic ? "false" : "true")" aria-label="@(routine.IsPublic ? "Stop sharing" : "Share") @routine.Name">@(routine.IsPublic ? "Stop sharing" : "Share")</button>
                             <a class="secondary-action secondary-action--neutral action-button"
                                asp-page="/RoutineEdit" asp-route-id="@routine.Id" aria-label="Edit @routine.Name">Edit</a>
                             <button type="submit" class="secondary-action" asp-page-handler="Delete" asp-route-id="@routine.Id"
                                     data-confirm="Delete this routine?" aria-label="Delete @routine.Name">Delete</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.PublicRoutines.Count > 0)
+    {
+        <section class="panel" aria-label="Shared by others">
+            <div class="section-heading">
+                <h2>Shared by others</h2>
+                <span>Adds a copy you can edit</span>
+            </div>
+            <ul class="row-list session-rows">
+                @foreach (var (routine, owner) in Model.PublicRoutines)
+                {
+                    <li>
+                        <div>
+                            <strong>@routine.Name</strong>
+                            <span>By @owner</span>
+                            <span>@string.Join(", ", routine.Exercises.Select(item => $"{ExerciseCatalog.Find(item.ExerciseSlug)?.Name ?? item.ExerciseSlug} {item.Sets}x{item.Reps}"))</span>
+                        </div>
+                        <form method="post" asp-page-handler="Copy" asp-route-id="@routine.Id" data-submit-once>
+                            <button type="submit" class="secondary-action secondary-action--neutral" aria-label="Use @routine.Name by @owner">Use</button>
                         </form>
                     </li>
                 }

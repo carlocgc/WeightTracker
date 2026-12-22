@@ -1403,6 +1403,10 @@ details summary {
   font-size: 0.82rem;
 }
 
+.row-list li > div > .shared-note {
+  color: var(--accent);
+}
+
 .row-actions .text-input {
   width: 200px;
 }

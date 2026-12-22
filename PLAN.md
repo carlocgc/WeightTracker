@@ -147,6 +147,9 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M32 Weight data on Backups: `feature/data-on-backups`
 - [x] Weight CSV import, export and delete-all moved from the dashboard to Backups, which everyone can now open. Database backups stay admin-only: `BackupsModel` refuses any handler not listed for everyone.
 
+### M33 Public routines: `feature/public-routines`
+- [x] `Routine.IsPublic`, off by default. Others see a public routine with its owner's name and can only copy it. Copies are private and independent.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.
