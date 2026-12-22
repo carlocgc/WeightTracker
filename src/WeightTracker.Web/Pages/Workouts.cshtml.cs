@@ -80,7 +80,7 @@ public sealed class WorkoutsModel(
             return new TrackedExercise(
                 sets.Key,
                 name,
-                total is null ? "-" : CardioFormat.Minutes(total.Minutes),
+                total is null ? "none" : CardioFormat.Minutes(total.Minutes),
                 CardioFormat.Minutes(cardio.Sessions.Max(session => session.Minutes)));
         }
 
@@ -89,7 +89,7 @@ public sealed class WorkoutsModel(
         return new TrackedExercise(
             sets.Key,
             name,
-            lastWeek is null ? "-" : FormatSet(lastWeek.WeightKg, lastWeek.Reps, Unit),
+            lastWeek is null ? "none" : FormatSet(lastWeek.WeightKg, lastWeek.Reps, Unit),
             FormatSet(progress.Best!.WeightKg, progress.Best.Reps, Unit));
     }
 
