@@ -219,7 +219,13 @@
                 .filter((input) => input.type !== 'checkbox' || input.checked)
                 .forEach((input) => data.set(input.name.replace(/\[\d+\]/, '[0]'), input.value));
             const response = await fetch(autosaveUrl, { method: 'POST', body: data, redirect: 'error', keepalive: true });
-            return response.ok ? null : (response.status === 400 && await response.text()) || 'Not saved. Reload the page.';
+            if (response.ok) {
+                return null;
+            }
+
+            // Anything but plain text is a whole error page.
+            const isMessage = response.headers.get('Content-Type')?.startsWith('text/plain');
+            return isMessage ? await response.text() : 'Not saved. Reload the page.';
         }
 
         // One request at a time, so an older value can't arrive last.

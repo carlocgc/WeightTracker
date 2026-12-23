@@ -33,8 +33,6 @@ public sealed class WeightDataService(
     ILocalDateProvider localDateProvider,
     IClock clock)
 {
-    private const decimal MinimumWeightKg = 0.1m;
-    private const decimal MaximumWeightKg = 1000m;
     private const int MaximumNoteLength = 500;
 
     public async Task<string> ExportCsvAsync(CancellationToken cancellationToken = default)
@@ -176,6 +174,11 @@ public sealed class WeightDataService(
             errors.Add($"Row {record.RowNumber}: entry_date cannot be in the future.");
         }
 
+        if (entryDate < WeightEntryService.MinimumDate)
+        {
+            errors.Add($"Row {record.RowNumber}: entry_date cannot be before {WeightEntryService.MinimumDate.Year}.");
+        }
+
         if (!seenDates.Add(entryDate))
         {
             errors.Add($"Row {record.RowNumber}: duplicate entry_date {entryDate:yyyy-MM-dd}.");
@@ -187,8 +190,8 @@ public sealed class WeightDataService(
             NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
             CultureInfo.InvariantCulture,
             out var weightKg) ||
-            weightKg < MinimumWeightKg ||
-            weightKg > MaximumWeightKg ||
+            weightKg < WeightEntryService.MinimumWeightKg ||
+            weightKg > WeightEntryService.MaximumWeightKg ||
             GetDecimalScale(weightKg) > 3)
         {
             errors.Add(

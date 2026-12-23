@@ -288,6 +288,42 @@ public sealed class AccountTests
     }
 
     [Fact]
+    public async Task LoggingOut_EndsOnlyThatSessionEvenForACopiedCookie()
+    {
+        await using var app = new AccountTestApp();
+        var phone = app.Browser();
+        await app.SetUpAdminAsync(phone);
+        var laptop = app.Browser();
+        var login = await app.PostAsync(laptop, "/Login", "/Login", ("UserName", "owner"), ("Password", Password));
+        var thief = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        thief.DefaultRequestHeaders.Add(
+            "Cookie",
+            login.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith("WeightTracker.Auth=")).Split(';')[0]);
+        Assert.Equal(HttpStatusCode.OK, (await thief.GetAsync("/Settings")).StatusCode);
+
+        await app.PostAsync(laptop, "/Settings", "/Logout");
+
+        Assert.Equal(HttpStatusCode.Redirect, (await thief.GetAsync("/Settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phone.GetAsync("/Settings")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/nothing-here", HttpStatusCode.NotFound, "Page not found")]
+    [InlineData("/WorkoutLog/999", HttpStatusCode.NotFound, "Page not found")]
+    [InlineData("/Users", HttpStatusCode.Forbidden, "Not allowed")]
+    public async Task FailedRequests_ShowAPage(string path, HttpStatusCode status, string title)
+    {
+        await using var app = new AccountTestApp();
+        await app.SetUpAdminAsync(app.Browser());
+        var member = await app.AddAndSignInUserAsync("member");
+
+        var response = await member.GetAsync(path);
+
+        Assert.Equal(status, response.StatusCode);
+        Assert.Contains(title, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Settings_SavesPreferencesWithoutLosingGoal()
     {
         await using var app = new AccountTestApp();

@@ -52,6 +52,8 @@ The first visit asks you to create the admin account. It needs the setup code, w
 
 There is no public sign-up. Admins add users, set their passwords and delete them on the Users page. Deleting a user also deletes everything they recorded. The first admin can't be deleted. Admins can also download backups, which contain every user's data.
 
+Logging out ends that session on the server, so a copy of its cookie stops working too. Other devices stay logged in; changing the password logs those out.
+
 Login attempts are limited to 10 every 15 minutes per user name, from any address, and 10 a minute per address. Someone guessing at your user name can therefore stop you logging in for a while, but devices already logged in keep working, and restarting the app clears the limit. Behind a reverse proxy, all visitors share the proxy's address unless you forward client addresses.
 
 If you serve the app over HTTPS through a proxy, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so login cookies are marked secure. Only do this when the app can be reached solely through that proxy.

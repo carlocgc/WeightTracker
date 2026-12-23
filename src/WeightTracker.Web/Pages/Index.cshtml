@@ -3,7 +3,9 @@
 @{
     ViewData["Title"] = "Dashboard";
     ViewData["Theme"] = Model.Theme;
-    var initialDay = Model.CalendarDays.LastOrDefault(day => !day.IsFuture) ?? Model.CalendarDays.FirstOrDefault();
+    // After a rejected save, keep the day that was being edited, so the next try can't land on another one.
+    var initialDay = (ViewData.ModelState.IsValid ? null : Model.CalendarDays.FirstOrDefault(day => day.EntryDate == Model.EntryDate && !day.IsFuture))
+        ?? Model.CalendarDays.LastOrDefault(day => !day.IsFuture) ?? Model.CalendarDays.FirstOrDefault();
 }
 
 @if (!ViewData.ModelState.IsValid)
@@ -180,8 +182,8 @@
     <form method="post" class="entry-dialog__form">
         <div class="entry-dialog__header">
             <div>
-                <p class="eyebrow">New weight</p>
-                <h2 id="entryDialogTitle">@Model.CalendarMonthLabel</h2>
+                <p class="eyebrow">Weight</p>
+                <h2 id="entryDialogTitle">Add or update</h2>
             </div>
             <button type="button" class="icon-button" data-close-entry aria-label="Close">x</button>
         </div>
@@ -250,8 +252,8 @@
                     class="secondary-action"
                     asp-page-handler="Delete"
                     data-delete-entry
-                    hidden="@(initialDay is null || !initialDay.HasEntry || initialDay.IsToday)"
-                    data-confirm="Delete this past entry?">
+                    hidden="@(initialDay is null || !initialDay.HasEntry)"
+                    data-confirm="Delete this entry?">
                 Delete
             </button>
         </div>
@@ -297,23 +299,12 @@
     <script nonce="@HttpContext.Items[SecurityHeaders.Nonce]">
         document.querySelectorAll('[data-decimal-input]').forEach((input) => {
             input.addEventListener('input', () => {
-                const separator = input.value.includes(',') ? ',' : '.';
-                let hasSeparator = false;
-                input.value = Array.from(input.value)
-                    .filter((character) => {
-                        if (/\d/.test(character)) {
-                            return true;
-                        }
-
-                        if ((character === '.' || character === ',') && !hasSeparator) {
-                            hasSeparator = true;
-                            return true;
-                        }
-
-                        return false;
-                    })
-                    .join('')
-                    .replace(separator === ',' ? '.' : ',', separator);
+                // A decimal comma is what many phone keyboards offer. Only the first separator counts.
+                const [whole, ...decimals] = input.value.replaceAll(',', '.').replace(/[^\d.]/g, '').split('.');
+                const cleaned = decimals.length ? `${whole}.${decimals.join('')}` : whole;
+                if (input.value !== cleaned) {
+                    input.value = cleaned;
+                }
             });
         });
 
@@ -336,7 +327,7 @@
             weightInput.value = dayButton.dataset.entryWeight || '';
 
             if (deleteButton) {
-                deleteButton.hidden = !dayButton.dataset.entryWeight || dayButton.dataset.calendarDay >= today;
+                deleteButton.hidden = !dayButton.dataset.entryWeight;
             }
         }
 

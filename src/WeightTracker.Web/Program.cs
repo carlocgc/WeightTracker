@@ -23,13 +23,13 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AllowAnonymousToPage("/Setup");
     options.Conventions.AllowAnonymousToPage("/Error");
     options.Conventions.AuthorizePage("/Users", UserService.AdminRole);
-});
+}).AddMvcOptions(options => options.ModelBinderProviders.Insert(0, new PlainDecimalModelBinderProvider()));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = "WeightTracker.Auth";
         options.LoginPath = "/Login";
-        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.ExpireTimeSpan = UserService.SessionLifetime;
         options.Events.OnRedirectToAccessDenied = context =>
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -45,6 +45,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 && await userService.IsSessionValidAsync(
                     userId,
                     context.Principal.FindFirstValue(UserService.StampClaim),
+                    context.Principal.FindFirstValue(UserService.SessionClaim),
                     context.HttpContext.RequestAborted);
             if (!isValid)
             {
@@ -131,6 +132,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Missing and refused pages would otherwise be blank.
+app.UseStatusCodePagesWithReExecute("/Error");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
