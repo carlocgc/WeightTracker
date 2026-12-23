@@ -17,6 +17,8 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
 {
     public const string AdminRole = "Admin";
     public const string StampClaim = "stamp";
+    public const string SessionClaim = "session";
+    public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
     private const string NameTaken = "That user name is already taken.";
 
     public const int MinimumPasswordLength = 10;
@@ -164,8 +166,29 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
     public async Task<bool> DeleteAsync(int userId, CancellationToken cancellationToken = default) =>
         await db.Users.Where(user => user.Id == userId && user.Id != User.FirstUserId).ExecuteDeleteAsync(cancellationToken) > 0;
 
-    public Task<bool> IsSessionValidAsync(int userId, string? stamp, CancellationToken cancellationToken = default) =>
-        db.Users.AnyAsync(user => user.Id == userId && user.SecurityStamp == stamp && user.PasswordHash != string.Empty, cancellationToken);
+    public Task<bool> IsSessionValidAsync(
+        int userId,
+        string? stamp,
+        string? sessionId,
+        CancellationToken cancellationToken = default) =>
+        db.Users.AnyAsync(
+            user => user.Id == userId
+                && user.SecurityStamp == stamp
+                && user.PasswordHash != string.Empty
+                && !db.EndedSessions.Any(session => session.Id == sessionId),
+            cancellationToken);
+
+    /// <summary>Stops a logged-out cookie from working, wherever a copy of it is. Other devices stay logged in.</summary>
+    public async Task EndSessionAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        await db.EndedSessions.Where(session => session.ExpiresAtUtc < now).ExecuteDeleteAsync(cancellationToken);
+        if (!await db.EndedSessions.AnyAsync(session => session.Id == sessionId, cancellationToken))
+        {
+            db.EndedSessions.Add(new EndedSession { Id = sessionId, ExpiresAtUtc = now + SessionLifetime });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
 
     public static ClaimsPrincipal CreatePrincipal(User user)
     {
@@ -174,6 +197,7 @@ public sealed class UserService(WeightTrackerDbContext db, IClock clock)
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 new Claim(ClaimTypes.Name, user.UserName),
                 new Claim(StampClaim, user.SecurityStamp),
+                new Claim(SessionClaim, Guid.NewGuid().ToString("N")),
             ],
             CookieAuthenticationDefaults.AuthenticationScheme);
         if (user.IsAdmin)

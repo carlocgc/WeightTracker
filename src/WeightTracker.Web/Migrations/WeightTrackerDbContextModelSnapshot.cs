@@ -53,6 +53,20 @@ namespace WeightTracker.Web.Migrations
                     b.ToTable("AppSettings");
                 });
 
+            modelBuilder.Entity("WeightTracker.Web.Models.EndedSession", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EndedSessions");
+                });
+
             modelBuilder.Entity("WeightTracker.Web.Models.Routine", b =>
                 {
                     b.Property<int>("Id")

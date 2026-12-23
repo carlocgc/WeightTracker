@@ -10,6 +10,8 @@ public sealed class WeightTrackerDbContext(
 {
     public DbSet<User> Users { get; set; }
 
+    public DbSet<EndedSession> EndedSessions { get; set; }
+
     public DbSet<WeightEntry> WeightEntries { get; set; }
 
     public DbSet<AppSettings> AppSettings { get; set; }
@@ -55,6 +57,8 @@ public sealed class WeightTrackerDbContext(
             entity.HasIndex(user => user.UserName).IsUnique();
             entity.HasData(new User { Id = User.FirstUserId, UserName = "admin", IsAdmin = true });
         });
+
+        modelBuilder.Entity<EndedSession>().Property(session => session.Id).HasMaxLength(32);
 
         modelBuilder.Entity<WeightEntry>(entity =>
         {

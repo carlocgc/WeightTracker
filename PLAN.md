@@ -157,6 +157,13 @@ so merge them in order. Nothing merges until the owner has tested it.
 ### M35 Page headers: `feature/page-headers`
 - [x] Every page uses `_PageTitle`: the logo, the section and one title size.
 
+### M36 Fixes from testing: `feature/qa-fixes`
+- [x] Weights: a typed decimal comma becomes a point, and the server refuses commas instead of reading 83,4 as 834. Entries and goals must be 0.1 to 1000 kg, and dates 1900 or later.
+- [x] Today's weight can be deleted. After a rejected weight, the dialog stays on the day being edited.
+- [x] Logout ends the session on the server (`EndedSessions` table, cleared as cookies expire).
+- [x] Failed requests with no page of their own show the error page.
+- [x] The menu highlights the section a sub-page belongs to, and set numbers fit at 320 px.
+
 ## How to test
 
 `dotnet test WeightTracker.sln`, then run the web project and follow the PR's checklist.

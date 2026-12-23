@@ -437,38 +437,88 @@ public sealed class DashboardPageTests
     }
 
     [Fact]
-    public async Task Delete_DeletesPastEntryAndRejectsToday()
+    public async Task Delete_DeletesPastEntriesAndToday()
     {
         await using var app = new DashboardTestApp();
         await app.UpdateSettingsAsync("kg");
         await app.AddEntryAsync(Yesterday, 82.4m);
         await app.AddEntryAsync(Today, 82.1m);
-        var client = app.CreateClient(new WebApplicationFactoryClientOptions
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        foreach (var date in new[] { Yesterday, Today })
         {
-            AllowAutoRedirect = false
-        });
-        var token = await GetRequestVerificationTokenAsync(client);
+            var response = await PostAsync(client, "/?handler=Delete", ("EntryDate", date.ToString("O")));
 
-        var deletePastResponse = await client.PostAsync("/?handler=Delete", new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["__RequestVerificationToken"] = token,
-            ["EntryDate"] = Yesterday.ToString("O")
-        }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.DoesNotContain(await app.GetEntriesAsync(), entry => entry.EntryDate == date);
+        }
+    }
 
-        Assert.Equal(HttpStatusCode.Redirect, deletePastResponse.StatusCode);
-        Assert.DoesNotContain(await app.GetEntriesAsync(), entry => entry.EntryDate == Yesterday);
+    [Theory]
+    [InlineData("kg", "2026-06-26", "83,4", "is not valid")]
+    [InlineData("kg", "2026-06-26", "8340", "Enter a weight from 0.1 kg to 1000.0 kg.")]
+    [InlineData("kg", "2026-06-26", "0.01", "Enter a weight from")]
+    [InlineData("lb", "2026-06-26", "0.0001", "Enter a weight from")]
+    [InlineData("kg", "0001-01-01", "83.4", "Choose a date from 1900 up to today.")]
+    [InlineData("kg", "2999-01-01", "83.4", "Choose a date from 1900 up to today.")]
+    [InlineData("kg", "garbage", "83.4", "is not valid")]
+    [InlineData("kg", "", "83.4", "is invalid")]
+    public async Task Post_RejectsBadEntriesWithAMessage(string unit, string date, string weight, string message)
+    {
+        await using var app = new DashboardTestApp();
+        await app.UpdateSettingsAsync(unit);
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        token = await GetRequestVerificationTokenAsync(client);
-        var deleteTodayResponse = await client.PostAsync("/?handler=Delete", new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["__RequestVerificationToken"] = token,
-            ["EntryDate"] = Today.ToString("O")
-        }));
-        var html = await deleteTodayResponse.Content.ReadAsStringAsync();
+        var response = await PostAsync(client, "/", ("EntryDate", date), ("Weight", weight));
 
-        Assert.Equal(HttpStatusCode.OK, deleteTodayResponse.StatusCode);
-        Assert.Contains("Only past entries can be deleted.", html);
-        Assert.Contains(await app.GetEntriesAsync(), entry => entry.EntryDate == Today);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(message, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        Assert.Empty(await app.GetEntriesAsync());
+    }
+
+    [Fact]
+    public async Task Post_KeepsTheEditedDaySelectedAfterAMistake()
+    {
+        await using var app = new DashboardTestApp();
+        await app.UpdateSettingsAsync("kg");
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await PostAsync(client, "/", ("EntryDate", Yesterday.ToString("O")), ("Weight", "8340"));
+
+        Assert.Contains($"name=\"EntryDate\" value=\"{Yesterday:yyyy-MM-dd}\"", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Goal_RejectsAnImpossibleWeight()
+    {
+        await using var app = new DashboardTestApp();
+        await app.UpdateSettingsAsync("kg");
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await PostAsync(client, "/?handler=Goal", ("GoalWeight", "5000"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Enter a weight from", await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("0001-01")]
+    [InlineData("9999-12")]
+    public async Task Get_ShowsTheCurrentMonthForAnImpossibleOne(string month)
+    {
+        await using var app = new DashboardTestApp();
+
+        var response = await app.CreateClient().GetAsync($"/?month={month}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("June 2026", await response.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, params (string Key, string Value)[] fields)
+    {
+        var form = fields.ToDictionary(field => field.Key, field => field.Value);
+        form["__RequestVerificationToken"] = await GetRequestVerificationTokenAsync(client);
+        return await client.PostAsync(path, new FormUrlEncodedContent(form));
     }
 
     [Fact]

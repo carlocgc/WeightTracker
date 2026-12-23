@@ -10,19 +10,30 @@ public sealed class WeightEntryService(
     ILocalDateProvider localDateProvider,
     IClock clock)
 {
+    public const decimal MinimumWeightKg = 0.1m;
+    public const decimal MaximumWeightKg = 1000m;
+
+    /// <summary>Statistics look back from the first entry, which fails at the start of the calendar.</summary>
+    public static readonly DateOnly MinimumDate = new(1900, 1, 1);
+
     public async Task<WeightEntry> SaveAsync(
         DateOnly entryDate,
         decimal weight,
         CancellationToken cancellationToken = default)
     {
         var today = await localDateProvider.GetTodayAsync(cancellationToken);
-        if (entryDate > today)
+        if (entryDate > today || entryDate < MinimumDate)
         {
-            throw new ArgumentOutOfRangeException(nameof(entryDate), "Weight entries cannot be in the future.");
+            throw new ArgumentOutOfRangeException(nameof(entryDate));
         }
 
         var settings = await settingsService.GetAsync(cancellationToken);
         var weightKg = decimal.Round(WeightConversionService.ToKilograms(weight, settings.DisplayUnit), 3);
+        if (weightKg is < MinimumWeightKg or > MaximumWeightKg)
+        {
+            throw new ArgumentOutOfRangeException(nameof(weight));
+        }
+
         var now = clock.UtcNow;
         var entry = await db.WeightEntries.SingleOrDefaultAsync(
             item => item.EntryDate == entryDate,
@@ -63,16 +74,10 @@ public sealed class WeightEntryService(
             .OrderBy(item => item.EntryDate)
             .ToListAsync(cancellationToken);
 
-    public async Task<bool> DeletePastAsync(
+    public async Task<bool> DeleteAsync(
         DateOnly entryDate,
         CancellationToken cancellationToken = default)
     {
-        var today = await localDateProvider.GetTodayAsync(cancellationToken);
-        if (entryDate >= today)
-        {
-            throw new ArgumentOutOfRangeException(nameof(entryDate), "Only past weight entries can be deleted.");
-        }
-
         var entry = await db.WeightEntries.SingleOrDefaultAsync(
             item => item.EntryDate == entryDate,
             cancellationToken);

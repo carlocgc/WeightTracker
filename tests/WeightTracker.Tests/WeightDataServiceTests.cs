@@ -153,6 +153,20 @@ public sealed class WeightDataServiceTests
         Assert.Empty(await db.WeightEntries.ToListAsync());
     }
 
+    [Fact]
+    public async Task ImportCsvAsync_RejectsDatesBefore1900()
+    {
+        using var fixture = new ServiceTestFixture();
+        await using var db = fixture.CreateDbContext();
+        var service = await CreateServiceAsync(db);
+
+        var result = await service.ImportCsvAsync("entry_date,weight_kg,note\n0001-01-01,82.125,\n");
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Contains("Row 2: entry_date cannot be before 1900.", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(await db.WeightEntries.ToListAsync());
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not-a-number")]

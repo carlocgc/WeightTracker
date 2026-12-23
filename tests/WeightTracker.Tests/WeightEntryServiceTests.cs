@@ -72,7 +72,7 @@ public sealed class WeightEntryServiceTests
     }
 
     [Fact]
-    public async Task DeletePastAsync_DeletesPastEntryAndRejectsToday()
+    public async Task DeleteAsync_DeletesTheEntry()
     {
         using var fixture = new ServiceTestFixture();
         await using var db = fixture.CreateDbContext();
@@ -81,12 +81,11 @@ public sealed class WeightEntryServiceTests
 
         await service.SaveAsync(pastDate, 82m);
 
-        var deleted = await service.DeletePastAsync(pastDate);
+        var deleted = await service.DeleteAsync(pastDate);
 
         Assert.True(deleted);
         Assert.Empty(await db.WeightEntries.ToListAsync());
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => service.DeletePastAsync(new DateOnly(2026, 6, 26)));
+        Assert.False(await service.DeleteAsync(pastDate));
     }
 
     private static async Task<WeightEntryService> CreateServiceAsync(

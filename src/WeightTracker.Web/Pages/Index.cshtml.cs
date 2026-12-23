@@ -98,18 +98,30 @@ public sealed class IndexModel(
         if (Weight is null or <= 0)
         {
             ModelState.AddModelError(nameof(Weight), "Enter a weight greater than zero.");
+        }
+
+        if (!ModelState.IsValid)
+        {
             await LoadAsync(cancellationToken);
             return Page();
         }
 
         try
         {
-            await entryService.SaveAsync(EntryDate, Weight.Value, cancellationToken);
+            await entryService.SaveAsync(EntryDate, Weight!.Value, cancellationToken);
         }
         catch (ArgumentOutOfRangeException exception)
         {
-            ModelState.AddModelError(nameof(EntryDate), exception.Message);
             await LoadAsync(cancellationToken);
+            if (exception.ParamName == "weight")
+            {
+                ModelState.AddModelError(nameof(Weight), WeightRangeMessage);
+            }
+            else
+            {
+                ModelState.AddModelError(nameof(EntryDate), $"Choose a date from {WeightEntryService.MinimumDate.Year} up to today.");
+            }
+
             return Page();
         }
 
@@ -118,17 +130,7 @@ public sealed class IndexModel(
 
     public async Task<IActionResult> OnPostDeleteAsync(CancellationToken cancellationToken)
     {
-        try
-        {
-            await entryService.DeletePastAsync(EntryDate, cancellationToken);
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            ModelState.AddModelError(string.Empty, "Only past entries can be deleted.");
-            await LoadAsync(cancellationToken);
-            return Page();
-        }
-
+        await entryService.DeleteAsync(EntryDate, cancellationToken);
         return RedirectToPage();
     }
 
@@ -144,6 +146,14 @@ public sealed class IndexModel(
 
         var settings = await settingsService.GetAsync(cancellationToken);
         var goalWeightKg = decimal.Round(WeightConversionService.ToKilograms(GoalWeight.Value, settings.DisplayUnit), 3);
+        if (goalWeightKg is < WeightEntryService.MinimumWeightKg or > WeightEntryService.MaximumWeightKg)
+        {
+            GoalDialogOpen = true;
+            await LoadAsync(cancellationToken);
+            ModelState.AddModelError(nameof(GoalWeight), WeightRangeMessage);
+            return Page();
+        }
+
         await settingsService.UpdateAsync(
             settings.DisplayUnit,
             goalWeightKg,
@@ -220,6 +230,9 @@ public sealed class IndexModel(
                 : null;
         }
     }
+
+    private string WeightRangeMessage =>
+        $"Enter a weight from {FormatWeight(WeightEntryService.MinimumWeightKg)} to {FormatWeight(WeightEntryService.MaximumWeightKg)}.";
 
     public string CalendarMonthLabel => VisibleMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
@@ -430,6 +443,6 @@ public sealed class IndexModel(
         }
 
         var requested = new DateOnly(parsed.Year, parsed.Month, 1);
-        return requested > currentMonth ? currentMonth : requested;
+        return requested > currentMonth || requested < WeightEntryService.MinimumDate ? currentMonth : requested;
     }
 }
